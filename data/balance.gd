@@ -92,7 +92,7 @@ const ZONE_DIFFICULTY := {
 		"prepare": 5.0,
 		"hazard": 1.5,
 		"label": "★★★★ 终局",
-		"second_pulse": true,
+		# Multi-pulse timing lives in WaveLogic.pulse_plan (not a single second_pulse flag).
 	},
 }
 

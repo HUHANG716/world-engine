@@ -101,3 +101,12 @@ func test_leech_count_by_zone() -> void:
 	assert_eq(WaveLogic.leech_count("d", 0.1, 1.0), 2)
 	assert_eq(WaveLogic.leech_count("d", 2.7, 0.55), maxi(1, int(round(1.5 * 2.7 * 0.55))))
 	assert_eq(WaveLogic.leech_count("unknown", 1.0), 0)
+
+
+func test_pulse_plan_by_zone() -> void:
+	assert_eq(WaveLogic.pulse_plan("a").size(), 1)
+	assert_eq(WaveLogic.pulse_plan("b").size(), 2)
+	assert_eq(WaveLogic.pulse_plan("c").size(), 3)
+	assert_eq(WaveLogic.pulse_plan("d").size(), 3)
+	assert_almost_eq(float(WaveLogic.pulse_plan("b")[1]["t"]), 6.5, 0.01)
+	assert_gt(float(WaveLogic.pulse_plan("d")[2]["t"]), float(WaveLogic.pulse_plan("d")[1]["t"]))

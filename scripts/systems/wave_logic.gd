@@ -20,7 +20,7 @@ static func scaled_cutter_count(power: float) -> int:
 	return n
 
 
-## Leech spawns by zone: A never; B sparse; C/D mid-late pressure. `fraction` scales second pulse.
+## Leech spawns by zone: A never; B sparse; C/D mid-late pressure. `fraction` scales each pulse.
 static func leech_count(zone_id: String, power: float, fraction: float = 1.0) -> int:
 	match zone_id:
 		"a":
@@ -39,6 +39,30 @@ static func leech_count(zone_id: String, power: float, fraction: float = 1.0) ->
 			return maxi(1, d)
 		_:
 			return 0
+
+
+## Combat pulse plan: when (seconds after combat start) and what fraction of base counts.
+## A = single pack; B = 2 waves; C/D = multi-wave pressure.
+static func pulse_plan(zone_id: String) -> Array:
+	match zone_id:
+		"a":
+			return [{"t": 0.0, "frac": 1.0}]
+		"b":
+			return [{"t": 0.0, "frac": 0.55}, {"t": 6.5, "frac": 0.5}]
+		"c":
+			return [
+				{"t": 0.0, "frac": 0.4},
+				{"t": 5.0, "frac": 0.4},
+				{"t": 9.5, "frac": 0.35},
+			]
+		"d":
+			return [
+				{"t": 0.0, "frac": 0.35},
+				{"t": 5.0, "frac": 0.35},
+				{"t": 10.0, "frac": 0.4},
+			]
+		_:
+			return [{"t": 0.0, "frac": 1.0}]
 
 
 func on_repair(repair: float, prepare_time: float = -1.0) -> void:

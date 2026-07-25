@@ -16,11 +16,20 @@ const SPAWN_OFFSETS: Array[Vector2] = [
 	Vector2(0, -500),
 ]
 
+const STAGGER_INTERVAL := 0.28  # seconds between individual unit spawns
+
 var logic: WaveLogic = WaveLogic.new()
 var _prev_state: WaveLogic.State = WaveLogic.State.IDLE
-var _second_pulse_left: float = -1.0
 var _pulse_power: float = 1.0
 var _pulse_diff: Dictionary = {}
+## Remaining pulses: { "t": float, "frac": float }
+var _pulses: Array = []
+var _combat_elapsed: float = 0.0
+## Pending individual spawns: { "kind": int, "hp": float, "spd": float, "dmg": float, "interval": float, "prefer_legs": bool, "offset": Vector2 }
+var _spawn_queue: Array = []
+var _stagger_cd: float = 0.0
+var _spawn_i: int = 0
+var _last_pulse_banner: float = -1.0
 
 const SWEEPER_SCENE := preload("res://scenes/run/enemies/sweeper.tscn")
 const CUTTER_SCENE := preload("res://scenes/run/enemies/cutter.tscn")
@@ -39,14 +48,22 @@ func debug_force_prepare() -> void:
 func reset_for_next_beacon() -> void:
 	logic.reset_for_next_beacon()
 	_prev_state = WaveLogic.State.IDLE
-	_second_pulse_left = -1.0
+	_clear_spawn_state()
 
 
 func debug_mark_wave_cleared() -> void:
 	logic.wave_cleared = true
 	logic.state = WaveLogic.State.DONE
 	_prev_state = WaveLogic.State.DONE
-	_second_pulse_left = -1.0
+	_clear_spawn_state()
+
+
+func _clear_spawn_state() -> void:
+	_pulses.clear()
+	_spawn_queue.clear()
+	_combat_elapsed = 0.0
+	_stagger_cd = 0.0
+	_last_pulse_banner = -1.0
 
 
 func _process(delta: float) -> void:
@@ -56,7 +73,7 @@ func _process(delta: float) -> void:
 	if beacon_sys == null or not beacon_sys.pending_reward:
 		logic.on_repair(RunState.repair, _active_prepare_time())
 	logic.tick(delta)
-	_tick_second_pulse(delta)
+	_tick_pulses_and_queue(delta)
 	_update_banner()
 	if _prev_state != WaveLogic.State.PREPARE and logic.state == WaveLogic.State.PREPARE:
 		_clear_ambient_enemies()
@@ -64,21 +81,18 @@ func _process(delta: float) -> void:
 	if _prev_state != WaveLogic.State.COMBAT and logic.state == WaveLogic.State.COMBAT:
 		if beacon_sys:
 			beacon_sys.begin_combat_on_active()
-		_spawn_wave()
+		_begin_combat_spawns()
 		logic.notify_combat_spawned()
 	_prev_state = logic.state
 	if logic.state == WaveLogic.State.COMBAT:
-		# Don't clear while second pulse still pending
-		if _second_pulse_left > 0.0:
-			pass
-		else:
-			if _wave_enemies_cleared():
-				logic.notify_enemies_cleared()
-				_on_wave_cleared(beacon_sys)
+		if _wave_fully_cleared():
+			logic.notify_enemies_cleared()
+			_on_wave_cleared(beacon_sys)
 	elif logic.state == WaveLogic.State.DONE and beacon_sys != null and not beacon_sys.pending_reward:
 		if not beacon_sys.get_logic().all_done():
 			logic.reset_for_next_beacon()
 			_prev_state = WaveLogic.State.IDLE
+			_clear_spawn_state()
 
 
 func _active_zone_id() -> String:
@@ -121,8 +135,16 @@ func _wave_enemies_cleared() -> bool:
 	return true
 
 
+func _wave_fully_cleared() -> bool:
+	if not _pulses.is_empty():
+		return false
+	if not _spawn_queue.is_empty():
+		return false
+	return _wave_enemies_cleared()
+
+
 func _on_wave_cleared(beacon_sys: BeaconSystem) -> void:
-	_second_pulse_left = -1.0
+	_clear_spawn_state()
 	if beacon_sys == null:
 		if logic.should_win(RunState.repair):
 			RunState.end_run(true)
@@ -138,86 +160,106 @@ func _on_wave_cleared(beacon_sys: BeaconSystem) -> void:
 		RunState.end_run(true)
 
 
-func _spawn_wave() -> void:
-	var diff := _active_diff()
-	_pulse_diff = diff
-	var power := float(diff.get("power", 1.0))
-	_pulse_power = power
-	var fraction := 1.0
-	if bool(diff.get("second_pulse", false)):
-		fraction = 0.55
-		_second_pulse_left = 7.0
-	_spawn_enemy_batch(power, diff, fraction)
+func _begin_combat_spawns() -> void:
+	_clear_spawn_state()
+	_pulse_diff = _active_diff()
+	_pulse_power = float(_pulse_diff.get("power", 1.0))
+	_pulses = WaveLogic.pulse_plan(_active_zone_id()).duplicate(true)
+	_combat_elapsed = 0.0
+	_spawn_i = randi() % SPAWN_OFFSETS.size()
+	_tick_pulses_and_queue(0.0)
 
 
-func _tick_second_pulse(delta: float) -> void:
-	if _second_pulse_left < 0.0:
-		return
+func _tick_pulses_and_queue(delta: float) -> void:
 	if logic.state != WaveLogic.State.COMBAT:
-		_second_pulse_left = -1.0
 		return
-	_second_pulse_left -= delta
-	if _second_pulse_left <= 0.0:
-		_second_pulse_left = -1.0
-		_spawn_enemy_batch(_pulse_power, _pulse_diff, 0.55)
-		var hud := get_tree().get_first_node_in_group("hud")
-		if hud and hud.has_method("set_wave_banner"):
-			hud.set_wave_banner("⚔️ 第二波增援！")
+	_combat_elapsed += delta
+	# Fire any due pulses into the stagger queue
+	while not _pulses.is_empty():
+		var p: Dictionary = _pulses[0]
+		if float(p.get("t", 0.0)) > _combat_elapsed + 0.0001:
+			break
+		_pulses.remove_at(0)
+		var frac := float(p.get("frac", 1.0))
+		_enqueue_pulse(_pulse_power, _pulse_diff, frac)
+		if float(p.get("t", 0.0)) > 0.05:
+			_last_pulse_banner = _combat_elapsed
+			var hud := get_tree().get_first_node_in_group("hud")
+			if hud and hud.has_method("set_wave_banner"):
+				hud.set_wave_banner("⚔️ 增援来袭！")
+			if hud and hud.has_method("show_toast"):
+				hud.show_toast("⚔️ 下一波增援到了", Color(1.0, 0.65, 0.4), 1.2)
+	# Stagger individual unit spawns
+	_stagger_cd -= delta
+	while not _spawn_queue.is_empty() and _stagger_cd <= 0.0:
+		_spawn_one(_spawn_queue.pop_front())
+		_stagger_cd = STAGGER_INTERVAL
 
 
-func _spawn_enemy_batch(power: float, diff: Dictionary, fraction: float) -> void:
-	var parent := get_tree().current_scene
-	if parent == null:
-		parent = get_parent().get_parent()
-	var machine := get_tree().get_first_node_in_group("machine") as Node2D
-	var origin := Vector2.ZERO
-	if machine:
-		origin = machine.global_position
-	var sweeper_n := maxi(1, int(round(float(WaveLogic.scaled_sweeper_count(power)) * fraction)))
+func _enqueue_pulse(power: float, diff: Dictionary, fraction: float) -> void:
+	var sweeper_n := maxi(0, int(round(float(WaveLogic.scaled_sweeper_count(power)) * fraction)))
+	if fraction >= 0.99:
+		sweeper_n = maxi(1, sweeper_n)
 	var cutter_n := int(round(float(WaveLogic.scaled_cutter_count(power)) * fraction))
-	if bool(diff.get("second_pulse", false)) and fraction < 0.9:
-		cutter_n = maxi(cutter_n, 1)
+	if _pulses.is_empty() and fraction < 0.9 and power >= 1.5:
+		cutter_n = maxi(cutter_n, 1)  # ensure late pulse still has punch if plan ends with small frac
+	# For multi-pulse zones, mid/late pulses still get cutters when power high
+	if fraction >= 0.35 and power >= 1.5 and cutter_n == 0 and _active_zone_id() in ["c", "d"]:
+		cutter_n = 1
 	var leech_n := WaveLogic.leech_count(_active_zone_id(), power, fraction)
 	var hp_m := float(diff.get("hp", 1.0))
 	var dmg_m := float(diff.get("dmg", 1.0))
 	var spd_m := float(diff.get("spd", 1.0))
-	var spawn_i := randi() % SPAWN_OFFSETS.size()
 	for i in sweeper_n:
-		var e: EnemyBase = SWEEPER_SCENE.instantiate()
-		e.setup(
-			Balance.SWEEPER_HP * hp_m,
-			Balance.SWEEPER_SPEED * spd_m,
-			Balance.SWEEPER_DAMAGE * dmg_m,
-			Balance.SWEEPER_ATTACK_INTERVAL,
-			false
-		)
-		parent.add_child(e)
-		e.global_position = origin + SPAWN_OFFSETS[spawn_i % SPAWN_OFFSETS.size()]
-		spawn_i += 1
+		_spawn_queue.append(_job(0, Balance.SWEEPER_HP * hp_m, Balance.SWEEPER_SPEED * spd_m, Balance.SWEEPER_DAMAGE * dmg_m, Balance.SWEEPER_ATTACK_INTERVAL, false))
 	for i in cutter_n:
-		var e: EnemyBase = CUTTER_SCENE.instantiate()
-		e.setup(
-			Balance.CUTTER_HP * hp_m,
-			Balance.CUTTER_SPEED * spd_m,
-			Balance.CUTTER_DAMAGE * dmg_m,
-			Balance.CUTTER_ATTACK_INTERVAL,
-			true
-		)
-		parent.add_child(e)
-		e.global_position = origin + SPAWN_OFFSETS[spawn_i % SPAWN_OFFSETS.size()]
-		spawn_i += 1
+		_spawn_queue.append(_job(1, Balance.CUTTER_HP * hp_m, Balance.CUTTER_SPEED * spd_m, Balance.CUTTER_DAMAGE * dmg_m, Balance.CUTTER_ATTACK_INTERVAL, true))
 	for i in leech_n:
-		var e: EnemyBase = LEECH_SCENE.instantiate()
-		e.setup(
-			Balance.LEECH_HP * hp_m,
-			Balance.LEECH_SPEED * spd_m,
-			Balance.LEECH_DAMAGE * dmg_m,
-			Balance.LEECH_ATTACK_INTERVAL,
-			false
-		)
-		parent.add_child(e)
-		e.global_position = origin + SPAWN_OFFSETS[spawn_i % SPAWN_OFFSETS.size()]
-		spawn_i += 1
+		_spawn_queue.append(_job(2, Balance.LEECH_HP * hp_m, Balance.LEECH_SPEED * spd_m, Balance.LEECH_DAMAGE * dmg_m, Balance.LEECH_ATTACK_INTERVAL, false))
+
+
+func _job(kind: int, hp: float, spd: float, dmg: float, interval: float, prefer_legs: bool) -> Dictionary:
+	var off: Vector2 = SPAWN_OFFSETS[_spawn_i % SPAWN_OFFSETS.size()]
+	_spawn_i += 1
+	return {
+		"kind": kind,
+		"hp": hp,
+		"spd": spd,
+		"dmg": dmg,
+		"interval": interval,
+		"prefer_legs": prefer_legs,
+		"offset": off,
+	}
+
+
+func _spawn_one(job: Dictionary) -> void:
+	var parent := get_tree().current_scene
+	if parent == null:
+		parent = get_parent().get_parent()
+	if parent == null:
+		return
+	var machine := get_tree().get_first_node_in_group("machine") as Node2D
+	var origin := Vector2.ZERO
+	if machine:
+		origin = machine.global_position
+	var scene: PackedScene = SWEEPER_SCENE
+	var kind := int(job.get("kind", 0))
+	if kind == 1:
+		scene = CUTTER_SCENE
+	elif kind == 2:
+		scene = LEECH_SCENE
+	var e: EnemyBase = scene.instantiate() as EnemyBase
+	if e == null:
+		return
+	e.setup(
+		float(job["hp"]),
+		float(job["spd"]),
+		float(job["dmg"]),
+		float(job["interval"]),
+		bool(job["prefer_legs"])
+	)
+	parent.add_child(e)
+	e.global_position = origin + (job["offset"] as Vector2)
 
 
 func _update_banner() -> void:
@@ -229,8 +271,12 @@ func _update_banner() -> void:
 	if logic.state == WaveLogic.State.PREPARE:
 		hud.set_wave_banner("🚨 %s — %.0f 秒" % [label, ceilf(logic.prepare_left)])
 	elif logic.state == WaveLogic.State.COMBAT:
-		if _second_pulse_left > 0.0:
-			hud.set_wave_banner("⚔️ 战斗中 · 增援 %.0fs" % ceilf(_second_pulse_left))
+		if not _pulses.is_empty():
+			var next_t := float((_pulses[0] as Dictionary).get("t", 0.0))
+			var left := maxf(0.0, next_t - _combat_elapsed)
+			hud.set_wave_banner("⚔️ 战斗中 · 下波 %.0fs · %s" % [ceilf(left), label])
+		elif not _spawn_queue.is_empty():
+			hud.set_wave_banner("⚔️ 敌人入场中… · %s" % label)
 		else:
 			hud.set_wave_banner("⚔️ 战斗中 · %s" % label)
 	else:
