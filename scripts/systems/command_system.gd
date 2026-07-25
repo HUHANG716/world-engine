@@ -97,6 +97,10 @@ func _enemy_at(world: Vector2) -> Node2D:
 		if n == null:
 			continue
 		var d := n.global_position.distance_to(world)
+		# Elite/boss larger hit footprint — bias pick toward them (radius ~14/18).
+		var eb := n as EnemyBase
+		if eb != null and (eb.is_elite or eb.is_boss):
+			d = maxf(0.0, d - 12.0)
 		if d < best_d:
 			best_d = d
 			best = n

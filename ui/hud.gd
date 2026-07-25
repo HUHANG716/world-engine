@@ -260,6 +260,8 @@ func _update_status_strip() -> void:
 		parts.append("💙绝地就绪")
 	if RunBuffs.core_shield > 0.0:
 		parts.append("🛡%.0f" % RunBuffs.core_shield)
+	if _any_boss_alive():
+		parts.append("🚨执行官")
 	# Buff icons (up to 6)
 	var buff_bits: PackedStringArray = []
 	for id in RunBuffs.owned_ids:
@@ -341,6 +343,16 @@ func _octant_arrow(degrees: float) -> String:
 	var oct := int(a / 45.0) % 8
 	const ARROWS: PackedStringArray = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"]
 	return ARROWS[oct]
+
+
+func _any_boss_alive() -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	for n in tree.get_nodes_in_group("bosses"):
+		if is_instance_valid(n):
+			return true
+	return false
 
 
 func _machine() -> Machine:
