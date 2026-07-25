@@ -20,16 +20,19 @@ static func scaled_cutter_count(power: float) -> int:
 	return n
 
 
-func on_repair(repair: float) -> void:
+func on_repair(repair: float, prepare_time: float = -1.0) -> void:
 	if state == State.IDLE and repair >= Balance.WAVE_REPAIR_THRESHOLD:
-		force_prepare()
+		force_prepare(prepare_time)
 
 
-func force_prepare() -> void:
+func force_prepare(prepare_time: float = -1.0) -> void:
 	if state != State.IDLE:
 		return
 	state = State.PREPARE
-	prepare_left = Balance.PREPARE_TIME
+	if prepare_time < 0.0:
+		prepare_left = Balance.PREPARE_TIME
+	else:
+		prepare_left = prepare_time
 	wave_started = true
 
 

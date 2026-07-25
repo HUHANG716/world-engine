@@ -9,7 +9,12 @@ var pending_reward: bool = false
 
 func _ready() -> void:
 	add_to_group("beacon_system")
-	logic.setup(["a", "b", "c", "d"], [1.0, 1.3, 1.6, 2.0])
+	logic.setup(["a", "b", "c", "d"], [
+		float(Balance.zone_diff("a")["power"]),
+		float(Balance.zone_diff("b")["power"]),
+		float(Balance.zone_diff("c")["power"]),
+		float(Balance.zone_diff("d")["power"]),
+	])
 	_sync_visuals()
 	_mirror_repair()
 

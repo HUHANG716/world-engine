@@ -130,7 +130,11 @@ func _beacon_progress_line() -> String:
 	var beacon := bs.get_active_beacon_node()
 	if beacon != null and beacon.display_name != "":
 		name_str = beacon.display_name
-	return "🌱 信标 %d/%d · %s %.0f%%" % [done, total, name_str, logic.get_active_repair()]
+	var diff := Balance.zone_diff(logic.active_id)
+	var stars := str(diff.get("label", ""))
+	return "🌱 信标 %d/%d · %s %.0f%%\n   难度 %s" % [
+		done, total, name_str, logic.get_active_repair(), stars
+	]
 
 
 func _beacon_direction_line(machine: Machine) -> String:

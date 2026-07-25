@@ -34,7 +34,7 @@ const PREPARE_TIME := 8.0
 const DISMANTLE_REFUND := 0.5
 const ENERGY_TICK := 0.25
 
-# Wave
+# Wave base (zone multipliers applied on top)
 const SWEEPER_COUNT := 8
 const CUTTER_COUNT := 1
 const SWEEPER_HP := 30.0
@@ -45,3 +45,51 @@ const CUTTER_HP := 60.0
 const CUTTER_SPEED := 55.0
 const CUTTER_DAMAGE := 14.0
 const CUTTER_ATTACK_INTERVAL := 1.2
+
+# Per-beacon difficulty (count power, stat mults, prepare, hazard DPS to modules)
+# A easy tutorial → D finale spike
+const ZONE_DIFFICULTY := {
+	"a": {
+		"power": 0.55,
+		"hp": 0.7,
+		"dmg": 0.65,
+		"spd": 0.8,
+		"prepare": 10.0,
+		"hazard": 0.0,
+		"label": "★☆☆☆ 简单",
+	},
+	"b": {
+		"power": 1.1,
+		"hp": 1.0,
+		"dmg": 1.0,
+		"spd": 1.0,
+		"prepare": 8.0,
+		"hazard": 0.0,
+		"label": "★★☆☆ 普通",
+	},
+	"c": {
+		"power": 1.75,
+		"hp": 1.3,
+		"dmg": 1.4,
+		"spd": 1.25,
+		"prepare": 6.0,
+		"hazard": 3.5,
+		"label": "★★★☆ 困难 · 污染",
+	},
+	"d": {
+		"power": 2.7,
+		"hp": 1.7,
+		"dmg": 1.65,
+		"spd": 1.2,
+		"prepare": 5.0,
+		"hazard": 1.5,
+		"label": "★★★★ 终局",
+		"second_pulse": true,
+	},
+}
+
+
+static func zone_diff(id: String) -> Dictionary:
+	if ZONE_DIFFICULTY.has(id):
+		return ZONE_DIFFICULTY[id]
+	return ZONE_DIFFICULTY["b"]
