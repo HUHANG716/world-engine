@@ -1,9 +1,18 @@
-# World Engine — Resource Pressure + Buff Rewards
+# World Engine — Resource Pressure, Buff Rewards & Meta Roguelite
 
 **Date:** 2026-07-25  
 **Status:** Approved for implementation planning  
 **Milestone:** `world-v0.3` (working title)  
-**Basis:** Playtest feedback — navigation fine; metal too plentiful; run too easy. Direction: **resource scarcity (A)** + **post-wave buff 3-pick (A1 permanent, B1 limited economy spike)**.
+**Basis:** Playtest — navigation fine; metal too plentiful; run too easy. Plus request for **cross-run roguelite**.
+
+### Direction summary
+
+| Layer | Choice |
+|-------|--------|
+| In-run difficulty | Resource scarcity (A) |
+| In-run rewards | Permanent buff 3-pick (A1) + limited metal airdrop epic (B1) |
+| Meta | Content unlocks + capped permanent stats (C) |
+| Delivery | **M1:** Phase 1 in-run → Phase 2 meta (same milestone, sequential) |
 
 ---
 
@@ -12,267 +21,339 @@
 ### Goals
 
 1. **Metal is a real choice.** Players cannot afford every useful module in a normal run.
-2. **Post-wave rewards are buffs, not modules.** No free module place; no “another gun turret you already have.”
-3. **Pressure + occasional high.** Most runs feel tight; ~15–25% of runs get a strong epic moment without deleting scarcity.
-4. **Keep navigation and structure.** Four zones, beacon chain A→D, single continuous map, existing combat loop.
+2. **Post-wave rewards are buffs, not modules.** No free module place; no duplicate “another turret item.”
+3. **Pressure + occasional high.** Most runs feel tight; ~15–25% get a strong epic moment without deleting scarcity.
+4. **Cross-run progression.** Scrap Core currency → workshop: **unlock content** + **buy capped numeric upgrades**; machine grid does **not** persist between runs.
+5. **Keep navigation and structure.** Four zones, beacon chain A→D, single continuous map.
 
-### Non-goals (this milestone)
+### Non-goals
 
-- New enemy types / multi-wave redesign (combat numbers stay roughly as today unless a buff requires a hook)
-- Meta progression / unlocks
-- Chunk streaming, co-op, story
-- Full 16-module roster (module *costs* may change; roster size unchanged)
+- New enemy types / multi-wave redesign (combat table unchanged first pass)
+- Heavy meta: multiple characters, challenge modifiers, large skill trees (later)
+- Chunk streaming, co-op, full story
+- Full 16-module roster in one drop (costs change; +1–2 unlock modules OK in Phase 2)
+- Uncapped permanent combat power from meta (no meta turret damage / repair mult)
 
 ---
 
-## 2. Player-facing loop (delta)
+## 2. Delivery plan (M1)
+
+```
+Phase 1 — In-run (ship & playtest first)
+  Economy tighten + RunBuffs + buff 3-pick + remove free module place
+
+Phase 2 — Meta (immediately after Phase 1 stable)
+  Scrap Core payout → save → Workshop UI → unlocks + capped upgrades → apply on run start
+```
+
+**Rule:** Do not start Phase 2 implementation until Phase 1 acceptance checklist is green (or explicitly waived).  
+**One milestone tag:** `world-v0.3` after both phases; optional interim note `v0.3-phase1` in README if useful.
+
+---
+
+## 3. Player-facing loops
+
+### In-run
 
 ```
 Explore / harvest (scarcer metal)
-  → Build under constraint (cannot max everything)
+  → Build under constraint
   → Repair active beacon → prepare → wave
-  → Clear wave → Buff 3-pick (must choose one; permanent for the run)
-  → Drive to next beacon
-  → Beacon D wave clear + buff resolved → win
+  → Clear → Buff 3-pick (must pick; run-permanent)
+  → Next beacon → D clear + buff resolved → win
 ```
 
-**Removed:** post-wave module 3-pick and free place mode.  
-**Added:** `RunBuffs` (or equivalent) applied to harvest, energy, combat, repair, movement, core HP as relevant.
+**Removed:** post-wave module 3-pick and free place.  
+**Added:** `RunBuffs` hooks on harvest, energy, combat, repair, move, core damage.
+
+### Meta (between runs)
+
+```
+Main menu → Workshop (spend Scrap Core)
+  → Start expedition (new run; grid empty; meta bonuses applied)
+  → Win/Lose → grant Scrap Core → back to Workshop
+```
 
 ---
 
-## 3. Economy pressure
+## 4. Economy pressure (Phase 1)
 
-### Design targets
+### Feel targets
 
 | Stage | Feel |
 |-------|------|
-| A Wasteland | Can start: e.g. solar + 1 turret + 1 purifier path possible, little leftover |
-| B–C | Forced tradeoffs: guns **or** power **or** mobility, not all full |
-| D Finale | Inventory near empty; buffs carry gaps; optional one-time metal airdrop if taken earlier |
-| Whole run | Rarely “metal sitting unused with nothing useful to buy” |
+| A | Can start: solar + 1 turret + 1 purifier path, little leftover |
+| B–C | Guns **or** power **or** mobility — not all full |
+| D | Near-empty inventory; buffs (and optional one airdrop earlier) carry gaps |
+| Whole run | Rarely “metal idle with nothing useful to buy” |
 
-### Quantitative targets (initial; tune after one playtest)
+### Quantitative targets (tune after playtest)
 
 | Knob | Current (approx) | Target |
 |------|------------------|--------|
 | Map total wreck metal | ~1260 | **~480–560** (~40%) |
-| Starting metal | 40 | **25–30** |
+| Starting metal (base, before meta) | 40 | **25–30** |
 | Base harvest rate | 8 /s | **~5.5–6.5 /s** |
-| Scrap arm multiplier | 2.5 | keep or slight cut (**2.2**) if still too fast |
-| Module costs | 15–30 | **+20%–40%** on key pieces (turret, purifier, generator higher; solar/leg milder) |
-| Dismantle refund | 50% | **unchanged** (keeps experimentation; scarcity comes from income/cost) |
+| Scrap arm multiplier | 2.5 | **2.2** if still too fast |
+| Module costs | 15–30 | **+20%–40%** (turret/purifier/generator higher) |
+| Dismantle refund | 50% | **unchanged** base |
 
-### Zone wreck tables (replace current `WorldMap.ZONES` metal/counts)
+### Example wreck table
 
-Target total in range 480–560. Example starting table:
-
-| Zone | Wreck count | Metal each | Zone total |
-|------|-------------|------------|------------|
+| Zone | Count | Metal each | Total |
+|------|-------|------------|-------|
 | A | 5 | 28 | 140 |
 | B | 7 | 36 | 252 |
 | C | 5 | 28 | 140 |
 | D | 4 | 30 | 120 |
-| **Sum** | | | **652** → if still rich after playtest, cut counts or per-wreck by ~15% |
+| **Sum** | | | **652** → cut ~15% if still rich after playtest |
 
-Implementation may use this table or an equivalent that hits the total band.
+### Module cost bands
 
-### Module cost guidance
-
-| Module | Current | Target band |
-|--------|---------|-------------|
-| solar | 15 | 18–20 |
-| leg | 15 | 18–20 |
-| scrap_arm | 20 | 24–28 |
-| battery | 20 | 24–28 |
+| Module | Current | Target |
+|--------|---------|--------|
+| solar / leg | 15 | 18–20 |
+| scrap_arm / battery | 20 | 24–28 |
 | generator | 25 | 32–38 |
 | gun_turret | 25 | 35–40 |
 | purifier | 30 | 38–45 |
 
-Core remains free / unbuildable as today.
+### Do not change (Phase 1)
 
-### What we do **not** change for economy
-
-- Wave spawn powers / enemy HP-damage table: **leave as-is for first pass** so difficulty attribution is “I was poor,” not “enemies randomly buffed.”
-- Map size, beacon positions, minimap, HUD navigation.
+Wave power / enemy HP-damage table; map layout; minimap/navigation.
 
 ---
 
-## 4. Buff reward system
+## 5. Buff reward system (Phase 1)
 
 ### Rules
 
-1. After a beacon wave is cleared, show **RewardPanel** with **exactly 3 buff options**.
-2. Player **must pick one** (no skip). Tree paused (same as today’s reward/build pause pattern).
-3. Chosen buff is **run-permanent** and **stacks additively or multiplicatively per buff definition** (see pool).
-4. Options are **3 distinct buff ids** from the weighted pool (no duplicate ids in one offer).
-5. **No module rewards, no free place.**
-6. After pick: unpause, advance beacon chain as today (`finish_reward_and_advance` / win on all done).
-7. Debug: keep “complete wave and grant reward” but it opens **buff** panel, not modules.
+1. Wave clear → **RewardPanel** with **exactly 3 buffs**.
+2. **Must pick one** (no skip); tree paused.
+3. Buff is **run-permanent** (except charge-based shield / instant metal).
+4. Three **distinct** ids; weighted by rarity.
+5. **No modules, no free place.**
+6. Then advance beacon / win as today.
+7. Debug “complete wave + reward” opens **buff** panel.
 
-### Rarity & weighting
+### Rarity weights
 
-| Rarity | Weight (relative) | Notes |
-|--------|-------------------|--------|
-| Common | 60 | Always available |
-| Rare | 30 | |
-| Epic | 10 | Low presence in offers; see exclusive rules |
+| Rarity | Weight |
+|--------|--------|
+| Common | 60 |
+| Rare | 30 |
+| Epic | 10 |
 
-**Offer generation algorithm (normative):**
+- At most **one Epic** per offer.
+- Optional: half epic weight on beacons A/B.
 
-1. Build candidate list from pool, excluding exhausted exclusive buffs.
-2. Roll rarity for each of 3 slots with weights above, **or** draw without replacement from a weighted bag until 3 unique ids (implementation choice; must not offer duplicates).
-3. Prefer: at most **one Epic** per offer. If second epic would appear, reroll that slot as Rare/Common.
-4. A/B beacons: slightly down-weight Epic (e.g. half epic weight). C/D: full epic weight. (Optional polish; if timeboxed, single global weights OK.)
-
-### Exclusive / limited buffs
+### Exclusives
 
 | Id | Rule |
 |----|------|
-| `metal_airdrop` (史诗 · 定向空投) | At most **once per run** in the pool after taken **or** after offered and declined? → **After taken only removed.** If offered and declined, may reappear later (keeps tension). |
-| Any future exclusive | Same pattern: `max_takes_per_run: 1` |
+| `metal_airdrop` | After **taken**, remove from pool for rest of run. Declined offers may reappear. |
+| max_takes | `1` per run for airdrop (and shield prefer single instance after take) |
 
-**Metal airdrop amount:** **80** metal (band 60–90; default 80). Enough for ~2 key modules, not a full rebuild.
+**Airdrop:** **+80** metal (band 60–90).
 
-### Buff application
+### Stacking
 
-- Central runtime: e.g. `RunBuffs` autoload or component on `Run` / data on `RunState`.
-- Systems read multipliers via helpers: `RunBuffs.harvest_mult()`, `turret_damage_mult()`, etc.
-- Stacking: multiple picks that modify the same stat **add** their bonus rates unless noted (e.g. +0.25 then +0.15 → +0.40). Flat bonuses add.
+Same-stat bonuses **add** (e.g. +0.25 then +0.15 → +0.40). Flats add. Dismantle refund buff capped at **0.9** total.
 
 ### UI
 
-- Reward panel title e.g. `战后协议 · 选择一项强化`
-- Each option: emoji + name + 1-line effect + rarity color (灰/蓝/金)
-- No “place on grid” step after pick
-- HUD (minimal): optional small buff count or last buff name; if space is tight, skip list UI and only show on pick toast / debug — **minimum:** confirm pick with a short label flash. Full buff list on HUD is nice-to-have, not required for v0.3.
+- Title: `战后协议 · 选择一项强化`
+- Emoji + name + one-line + rarity color
+- Min: short confirm on pick; full buff list on HUD optional
+
+### Initial pool
+
+**Common:** `scrap_yield` harvest ×1.25 · `power_trim` prod ×1.15 · `servo_tune` move ×1.10 · `recycle_protocol` dismantle +0.15  
+
+**Rare:** `overbore` turret dmg ×1.25 · `cleanse_boost` repair ×1.30 · `core_plate` core max HP +25 · `ablative` incoming dmg ×0.85  
+
+**Epic:** `metal_airdrop` +80 · `barrage_protocol` fire rate ~+50% (cooldown ×0.67) · `emergency_shield` absorb next 40 core damage  
 
 ---
 
-## 5. Initial buff pool
+## 6. Meta roguelite (Phase 2)
 
-Ids are stable for saves/debug; Chinese names for UI.
+### Philosophy (C)
 
-### Common
+- **Primary:** unlock content (modules, buffs, small QoL).
+- **Secondary:** permanent numeric upgrades with **hard caps**.
+- **Never:** inherit module grid; uncapped combat power; meta that deletes in-run scarcity.
 
-| id | Name | Effect |
-|----|------|--------|
-| `scrap_yield` | 废料回收 | Harvest rate **×1.25** |
-| `power_trim` | 稳压供电 | Energy production **×1.15** |
-| `servo_tune` | 伺服微调 | Move speed **×1.10** |
-| `recycle_protocol` | 回收协议 | Dismantle refund **+0.15** (e.g. 0.5 → 0.65, cap 0.9) |
+### Currency: Scrap Core (SC)
 
-### Rare
+| Source | Amount (initial) |
+|--------|------------------|
+| Complete beacon A | +1 |
+| Complete beacon B | +1 |
+| Complete beacon C | +2 |
+| Complete beacon D | +3 |
+| Win run | +5 |
+| Lose | Sum of completed-beacon payouts only (no win bonus) |
 
-| id | Name | Effect |
-|----|------|--------|
-| `overbore` | 炮口扩容 | Turret damage **×1.25** |
-| `cleanse_boost` | 净化增幅 | Repair rate **×1.30** |
-| `core_plate` | 核心装甲 | Core max HP **+25** (heal that amount on gain if core at full optional: only raise max + current by 25) |
-| `ablative` | 烧蚀镀层 | Incoming damage to modules **×0.85** |
+Expected: fail mid-run ~**3–6 SC**; clear ~**12–18 SC**.
 
-### Epic
+Grant on result modal confirm / return to menu (single grant, no double-claim).
 
-| id | Name | Effect | Limits |
-|----|------|--------|--------|
-| `metal_airdrop` | 定向空投 | **+80 metal** immediately | max 1 take / run |
-| `barrage_protocol` | 弹幕协议 | Turret fire rate / cooldown **×0.67** (i.e. ~50% faster shots) permanent | — |
-| `emergency_shield` | 应急护盾 | Next **40** damage to core absorbed (then gone) | stacks if picked twice only if offered twice — prefer once via no re-offer after take optional; default allow only one instance in pool after taken |
+### Persistence
 
-**Note on `emergency_shield`:** implement as remaining absorb pool on core damage path; permanent until depleted.
+- Path: `user://meta_save.json`
+- Fields: `scrap_core: int`, `unlocked: PackedStringArray` (or array of ids), `upgrade_levels: Dictionary` (id → int)
+- Load on boot; save on purchase and after SC grant
 
-**Out of pool for v0.3:** timed “next combat only” buffs as a class (except shield which is charge-based). Keeps A1 purity.
+### Workshop (between runs)
+
+Simple Control UI (list / tabs), not a world map:
+
+1. **科技解锁** — content  
+2. **机体校准** — capped stats  
+3. **开始远征** — start run with meta applied  
+4. Show current SC balance  
+
+Entry: main menu → Workshop (or Workshop is the hub after first run). Fresh install: 0 SC, base unlocks owned.
+
+### Content unlocks (v0.3 starter set)
+
+Default unlocked: all **current** build modules + all **Phase 1 base buff pool**.
+
+| Id | Name | Cost SC | Effect |
+|----|------|---------|--------|
+| `unlock_buff_kinetic` | 协议：动能回收 | 8 | Adds a new Rare buff to run pool (define in Phase 2: e.g. sprint cost −20%) |
+| `unlock_buff_sentinel` | 协议：哨兵矩阵 | 10 | Adds a new Epic-leaning buff (e.g. first wave prepare +2s once / or turret range — pick one concrete in plan) |
+| `unlock_module_placeholder` | 蓝图：备用模块 | 12 | Unlocks **one** new buildable module (simple: e.g. armor plate +HP or second-tier battery). If art/time tight, ship **two buff unlocks only** and stub module. |
+| `unlock_qol_wreck_ping` | 情报：废墟标记 | 5 | Minimap or world hint for nearest wreck (QoL) |
+
+**Build rule:** unlocks only add to **buildable / buff pools**. Do **not** free-place modules at run start.
+
+### Capped numeric upgrades（机体校准）
+
+| Id | Per level | Max level | Total cap | Cost curve (SC) |
+|----|-----------|-----------|-----------|-----------------|
+| `meta_start_metal` | +5 start metal | 3 | +15 | 4 / 7 / 12 |
+| `meta_core_hp` | +8 core max HP | 3 | +24 | 4 / 7 / 12 |
+| `meta_move` | +3% move speed | 2 | +6% | 5 / 9 |
+| `meta_sc_gain` | +10% SC from run | 2 | +20% | 6 / 10 |
+
+**Forbidden as meta upgrades:** turret damage, energy production mult, repair mult, free metal income mid-run.
+
+### Apply on run start
+
+```
+base start metal (25–30) + 5 * meta_start_metal level
+core max HP = Balance.CORE_HP + 8 * level (+ run buffs later)
+move speed *= (1 + 0.03 * meta_move level) * run buffs
+buff offer pool = base ∪ unlocked buff ids
+build panel pool = base modules ∪ unlocked modules
+```
+
+### Meta vs in-run boundary
+
+| Meta may | Meta must not |
+|----------|----------------|
+| Capped start metal / core HP / move | Permanent gun/repair/energy mult |
+| Unlock modules & buffs | Persist grid between runs |
+| SC gain efficiency | Skip beacons / win buttons outside debug |
+| QoL map info | Delete wreck scarcity |
 
 ---
 
-## 6. Architecture (Godot)
+## 7. Architecture (Godot)
 
-### Replace / repurpose
+### Phase 1
 
 | Piece | Change |
 |-------|--------|
-| `RewardSystem` | Offer buffs; apply on choose; signal advance |
-| `RewardPanel` | Bind to buff defs not module defs |
-| `BuildSystem.begin_free_place` | Remove call path from rewards; free place may be deleted or left dead for debug only |
-| `test_reward_pick.gd` | Test unique weighted picks + exclusives + no module place |
+| `RewardSystem` / `RewardPanel` | Buff offers; apply on choose |
+| `BuildSystem` free place | Remove from reward path |
+| `data/buff_def` + pool | Definitions |
+| `RunBuffs` (autoload or run node) | Mult helpers; reset each run |
+| Hooks | harvest, energy, turret, repair, move, core damage |
+| Tests | pick uniqueness, exclusives, mult stacking |
 
-### New
+### Phase 2
 
 | Piece | Role |
 |-------|------|
-| `data/buffs/` or `data/buff_def.gd` + list | id, rarity, name, emoji, description, effect payload |
-| `scripts/systems/run_buffs.gd` or `autoload/run_buffs.gd` | owned list, mult helpers, reset on run start |
-| Hooks in harvest / energy / turret / repair / machine damage / move | multiply or add from RunBuffs |
-
-### Data shape (illustrative)
-
-```gdscript
-# BuffDef
-id: StringName
-rarity: enum { COMMON, RARE, EPIC }
-display_name: String
-emoji: String
-description: String
-# effect: Dictionary e.g. { "harvest_mult": 1.25 } or { "metal_flat": 80, "max_takes": 1 }
-```
+| `autoload/meta_progress.gd` | Load/save, SC, unlocks, upgrade levels, apply_to_run() |
+| `ui/workshop.tscn` | Spend UI + start run |
+| `scenes/main.tscn` flow | Menu → workshop → run → result → workshop |
+| Result / `RunState` | Emit completed beacons + win for SC grant |
+| Build/Reward pools | Filter by `MetaProgress.is_unlocked` |
+| Tests | SC math, caps, save round-trip (temp path), apply start metal |
 
 ### Run reset
 
-On `RunState` reset / new run: clear buff list, clear exclusive take flags, clear shield pool.
+Each new expedition: clear `RunBuffs`, shield, airdrop flags; re-apply meta flats/mults from save (not from previous run buffs).
 
 ---
 
-## 7. Acceptance criteria
+## 8. Acceptance criteria
 
-1. Full A→D without debug: player ends most runs with **unused build desires** due to metal, not boredom.
-2. Post-wave UI never offers modules; always 3 buffs; must pick one.
-3. Picking a buff applies immediately and persists for the rest of the run (except shield charges / one-shot metal).
-4. `metal_airdrop` cannot be taken more than once per run.
-5. No free module placement after waves.
-6. GUT: pick uniqueness, exclusive take, multiplier stacking helpers.
-7. Headless load + existing tests still green (update tests that assumed module rewards).
+### Phase 1
 
-### Playtest checklist (manual)
+1. A→D: metal scarcity forces build tradeoffs.  
+2. Post-wave: only buffs; must pick; no free modules.  
+3. Buffs persist for the run; airdrop ≤1 take.  
+4. GUT green for buff logic; reward tests updated.  
+5. Manual checklist: tight A start; no full build-out; occasional strong epic; completable without airdrop.
 
-- [ ] A start with 25–30 metal feels tight but not soft-locked  
-- [ ] After scavenging A, cannot afford full power+guns+legs+purifier pile  
-- [ ] At least one run feels “saved” by a strong buff or airdrop  
-- [ ] At least one run never sees airdrop and still completable with skill  
-- [ ] D not trivial solely from stacked commons  
+### Phase 2
+
+1. Finishing a run grants SC once; balance persists after restart.  
+2. Workshop purchases deduct SC, respect max levels, persist.  
+3. New run reflects start metal / core / move caps; locked content absent from pools.  
+4. No meta path grants uncapped combat mults.  
+5. GUT: payout formula, caps, unlock gating.
 
 ---
 
-## 8. Risks & mitigations
+## 9. Risks & mitigations
 
 | Risk | Mitigation |
 |------|------------|
-| Soft-lock (cannot repair / defend A) | Preserve A wreck budget + start metal for solar+turret+purifier minimum path; playtest A first |
-| Airdrop deletes scarcity | Cap 80 once; do not add other metal-grant commons |
-| Buffs too weak → still boring | Rare/Epic combat levers; tune after playtest |
-| Buffs too strong → easy again | No permanent damage mult above epic band without cost; leave wave table alone first |
-| Players miss free modules | HUD/copy explains 战后强化; reward panel copy |
+| Soft-lock A | Keep A budget + start metal for min path; meta start metal only helps later |
+| Airdrop / meta start metal delete scarcity | Caps: +80 once; meta +15 max; no other free economy |
+| Meta power creep | Forbid gun/repair/energy on meta tree |
+| Phase 2 blocks Phase 1 | M1 sequential; Phase 1 shippable alone |
+| Scope on new modules | Prefer buff unlocks first; one module optional |
 
 ---
 
-## 9. Implementation order (for planning skill)
+## 10. Implementation order
 
-1. `RunBuffs` + buff defs + unit tests for mult/exclusive  
-2. Wire harvest/energy/turret/repair/move/core damage  
-3. RewardSystem/Panel switch module → buff  
-4. Remove free-place reward path  
-5. Economy numbers (wrecks, costs, start metal, harvest)  
-6. Playtest pass + balance commit  
-7. README + tag notes `world-v0.3`
+### Phase 1
+
+1. `RunBuffs` + defs + unit tests  
+2. Wire systems  
+3. RewardSystem/Panel → buffs; remove free-place reward  
+4. Economy numbers  
+5. Playtest + balance  
+6. README note Phase 1 complete  
+
+### Phase 2
+
+7. `MetaProgress` save/load + SC grant on result  
+8. Workshop UI + upgrade/unlock purchase  
+9. Apply meta on run start; gate pools  
+10. 2–3 content unlocks (buffs first)  
+11. Tests + full playtest (two runs proving persistence)  
+12. README + tag `world-v0.3`  
 
 ---
 
-## 10. Decisions log
+## 11. Decisions log
 
 | Topic | Choice |
 |-------|--------|
-| Primary difficulty | Resource scarcity |
-| Reward type | Permanent run buffs (A1) |
-| Economy spike | Limited metal airdrop epic (B1), +80 once |
-| Module free place after wave | Removed |
+| Primary in-run difficulty | Resource scarcity |
+| Rewards | Permanent buffs (A1); airdrop +80 once (B1) |
+| Free module after wave | Removed |
 | Combat base numbers | Unchanged first pass |
-| Dismantle refund | Unchanged base 50% (buff can raise) |
+| Meta style | C — unlocks + capped stats |
+| Delivery | M1 — Phase 1 then Phase 2 |
+| Meta combat mults | Forbidden |
+| Grid persistence | None between runs |
