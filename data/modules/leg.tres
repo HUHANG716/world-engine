@@ -8,7 +8,7 @@ id = &"leg"
 display_name = "机械腿"
 emoji = "🦿"
 description = "移速 +15/条（基础120，开局2腿=150）"
-metal_cost = 15
+metal_cost = 18
 max_hp = 35.0
 is_leg = true
 color = Color(0.521569, 0.572549, 0.619608, 1)

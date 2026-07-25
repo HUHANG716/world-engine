@@ -43,8 +43,8 @@ func test_wrecks_per_zone_near_centers() -> void:
 	add_child_autofree(wm)
 	await get_tree().process_frame
 	var wrecks := wm.get_tree().get_nodes_in_group("metal_wrecks")
-	assert_gte(wrecks.size(), 24)
-	assert_lte(wrecks.size(), 40)
+	assert_gte(wrecks.size(), 18)
+	assert_lte(wrecks.size(), 28)
 	var centers := [
 		Vector2(-1200, -1200),
 		Vector2(1200, -1200),

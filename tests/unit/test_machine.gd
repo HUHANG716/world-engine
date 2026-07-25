@@ -39,10 +39,11 @@ func test_place_module_fails_without_metal() -> void:
 
 
 func test_dismantle_refunds_half_and_blocks_core() -> void:
+	var cost: int = machine.defs[&"solar"].metal_cost
 	assert_true(machine.place_module(Vector2i(0, 1), &"solar", false))
 	var after_place := RunState.metal
 	assert_true(machine.dismantle(Vector2i(0, 1)))
-	assert_eq(RunState.metal, after_place + int(15 * Balance.DISMANTLE_REFUND))
+	assert_eq(RunState.metal, after_place + int(cost * Balance.DISMANTLE_REFUND))
 	assert_false(machine.dismantle(Vector2i.ZERO))
 	assert_eq(machine.grid.get_id(Vector2i.ZERO), &"core")
 
