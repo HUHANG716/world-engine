@@ -54,6 +54,22 @@ func _prune_summons() -> void:
 	_summon_ids = keep
 
 
+## Ambient / outpost callers must not produce wave-clear-blocking summons.
+## Wave-spawned (non-ambient) callers leave summons as normal enemies.
+static func inherit_summon_from_caller(summon: EnemyBase, caller: Node) -> void:
+	var from_ambient: bool = caller.get("is_ambient") == true
+	var from_guard: bool = caller.is_in_group("outpost_guards")
+	if not from_ambient and not from_guard:
+		return
+	summon.is_ambient = true
+	summon.mark_ambient()
+	if from_guard:
+		if not summon.is_in_group("outpost_guards"):
+			summon.add_to_group("outpost_guards")
+		if caller.has_meta("outpost_id"):
+			summon.set_meta("outpost_id", caller.get_meta("outpost_id"))
+
+
 func _do_summon() -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
@@ -64,6 +80,7 @@ func _do_summon() -> void:
 		e.setup(Balance.SWEEPER_HP * 0.9, Balance.SWEEPER_SPEED, Balance.SWEEPER_DAMAGE * 0.9, Balance.SWEEPER_ATTACK_INTERVAL, false)
 		parent.add_child(e)
 		e.global_position = global_position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(40.0, 70.0)
+		inherit_summon_from_caller(e, self)
 		_summon_ids.append(e.get_instance_id())
 
 

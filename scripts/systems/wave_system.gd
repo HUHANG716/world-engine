@@ -336,6 +336,13 @@ func _spawn_one(job: Dictionary) -> void:
 		e.mark_boss()
 
 
+func _any_boss_alive() -> bool:
+	for n in get_tree().get_nodes_in_group("bosses"):
+		if is_instance_valid(n):
+			return true
+	return false
+
+
 func _update_banner() -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud == null or not hud.has_method("set_wave_banner"):
@@ -345,6 +352,9 @@ func _update_banner() -> void:
 	if logic.state == WaveLogic.State.PREPARE:
 		hud.set_wave_banner("🚨 %s — %.0f 秒" % [label, ceilf(logic.prepare_left)])
 	elif logic.state == WaveLogic.State.COMBAT:
+		# Executor (boss) owns the banner while alive — do not clobber phase text.
+		if _any_boss_alive():
+			return
 		if not _pulses.is_empty():
 			var next_t := float((_pulses[0] as Dictionary).get("t", 0.0))
 			var left := maxf(0.0, next_t - _combat_elapsed)
