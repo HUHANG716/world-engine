@@ -28,7 +28,7 @@ func _process(delta: float) -> void:
 	var machine := get_tree().get_first_node_in_group("machine") as Machine
 	if machine == null:
 		return
-	sim.produce = machine.sum_energy_produce()
+	sim.produce = machine.sum_energy_produce() * RunBuffs.energy_prod_mult()
 	sim.consume = machine.sum_energy_consume()
 	sim.energy = RunState.energy
 	sim.cap = RunState.energy_cap

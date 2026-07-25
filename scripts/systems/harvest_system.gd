@@ -20,7 +20,7 @@ func _process(delta: float) -> void:
 	var wreck := _nearest_wreck_in_range(machine.global_position)
 	if wreck == null:
 		return
-	var rate := Balance.HARVEST_RATE
+	var rate := Balance.HARVEST_RATE * RunBuffs.harvest_mult()
 	if machine.grid.count_id(&"scrap_arm") > 0:
 		rate *= Balance.SCRAP_ARM_MULTIPLIER
 	var got := wreck.harvest(rate * delta)

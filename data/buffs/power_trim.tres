@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"power_trim"
+rarity = 0
+display_name = "稳压供电"
+emoji = "⚡"
+description = "能量产出 +15%"
+effect = {
+"energy_prod_mult": 1.15
+}

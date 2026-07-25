@@ -1,0 +1,165 @@
+extends Node
+## Autoload RunBuffs — run-scoped stacking multipliers and exclusive flags.
+
+const BASE_BUFF_PATHS := [
+	"res://data/buffs/scrap_yield.tres",
+	"res://data/buffs/power_trim.tres",
+	"res://data/buffs/servo_tune.tres",
+	"res://data/buffs/recycle_protocol.tres",
+	"res://data/buffs/overbore.tres",
+	"res://data/buffs/cleanse_boost.tres",
+	"res://data/buffs/core_plate.tres",
+	"res://data/buffs/ablative.tres",
+	"res://data/buffs/metal_airdrop.tres",
+	"res://data/buffs/barrage_protocol.tres",
+	"res://data/buffs/emergency_shield.tres",
+]
+
+var owned_ids: Array[StringName] = []
+var _taken_exclusive: Dictionary = {}  # id -> true
+var _harvest_bonus: float = 0.0
+var _energy_prod_bonus: float = 0.0
+var _move_bonus: float = 0.0
+var _turret_damage_bonus: float = 0.0
+var _repair_bonus: float = 0.0
+var _damage_taken_mult: float = 1.0  # multiplicative stack: *= m
+var _turret_cooldown_mult: float = 1.0
+var _dismantle_refund_add: float = 0.0
+var core_shield: float = 0.0
+## Optional for tests; in game uses RunState.add_metal
+var metal_add_callback: Callable = Callable()
+
+
+func load_base_pool_entries() -> Array:
+	var out: Array = []
+	for path in BASE_BUFF_PATHS:
+		var def: BuffDef = load(path)
+		if def == null:
+			continue
+		if not can_offer(def.id):
+			continue
+		var w := 60.0
+		if def.rarity == BuffDef.Rarity.RARE:
+			w = 30.0
+		elif def.rarity == BuffDef.Rarity.EPIC:
+			w = 10.0
+		out.append({"id": def.id, "rarity": int(def.rarity), "weight": w, "def": def})
+	return out
+
+
+func get_def(id: StringName) -> BuffDef:
+	for path in BASE_BUFF_PATHS:
+		var def: BuffDef = load(path)
+		if def and def.id == id:
+			return def
+	return null
+
+
+func reset() -> void:
+	owned_ids.clear()
+	_taken_exclusive.clear()
+	_harvest_bonus = 0.0
+	_energy_prod_bonus = 0.0
+	_move_bonus = 0.0
+	_turret_damage_bonus = 0.0
+	_repair_bonus = 0.0
+	_damage_taken_mult = 1.0
+	_turret_cooldown_mult = 1.0
+	_dismantle_refund_add = 0.0
+	core_shield = 0.0
+	metal_add_callback = Callable()
+
+
+func harvest_mult() -> float:
+	return 1.0 + _harvest_bonus
+
+
+func energy_prod_mult() -> float:
+	return 1.0 + _energy_prod_bonus
+
+
+func move_mult() -> float:
+	return 1.0 + _move_bonus
+
+
+func turret_damage_mult() -> float:
+	return 1.0 + _turret_damage_bonus
+
+
+func repair_mult() -> float:
+	return 1.0 + _repair_bonus
+
+
+func damage_taken_mult() -> float:
+	return _damage_taken_mult
+
+
+func turret_cooldown_mult() -> float:
+	return _turret_cooldown_mult
+
+
+func dismantle_refund() -> float:
+	return minf(0.9, Balance.DISMANTLE_REFUND + _dismantle_refund_add)
+
+
+func can_offer(id: StringName) -> bool:
+	return not _taken_exclusive.has(id)
+
+
+func absorb_core_damage(amount: float) -> float:
+	if core_shield <= 0.0:
+		return amount
+	var used := minf(core_shield, amount)
+	core_shield -= used
+	return amount - used
+
+
+## effect may include "id" for exclusive tracking
+func apply_effect(effect: Dictionary) -> bool:
+	var id: StringName = effect.get("id", &"") as StringName
+	if id != &"" and int(effect.get("max_takes", 0)) == 1:
+		if _taken_exclusive.has(id):
+			return false
+		_taken_exclusive[id] = true
+	if id != &"":
+		owned_ids.append(id)
+	if effect.has("harvest_mult"):
+		_harvest_bonus += float(effect["harvest_mult"]) - 1.0
+	if effect.has("energy_prod_mult"):
+		_energy_prod_bonus += float(effect["energy_prod_mult"]) - 1.0
+	if effect.has("move_mult"):
+		_move_bonus += float(effect["move_mult"]) - 1.0
+	if effect.has("turret_damage_mult"):
+		_turret_damage_bonus += float(effect["turret_damage_mult"]) - 1.0
+	if effect.has("repair_mult"):
+		_repair_bonus += float(effect["repair_mult"]) - 1.0
+	if effect.has("damage_taken_mult"):
+		_damage_taken_mult *= float(effect["damage_taken_mult"])
+	if effect.has("turret_cooldown_mult"):
+		_turret_cooldown_mult *= float(effect["turret_cooldown_mult"])
+	if effect.has("dismantle_refund_add"):
+		_dismantle_refund_add += float(effect["dismantle_refund_add"])
+	if effect.has("core_hp_flat"):
+		var add := float(effect["core_hp_flat"])
+		RunState.core_hp_max += add
+		RunState.core_hp += add
+		RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
+	if effect.has("core_shield_flat"):
+		core_shield += float(effect["core_shield_flat"])
+	if effect.has("metal_flat"):
+		var n := int(effect["metal_flat"])
+		if metal_add_callback.is_valid():
+			metal_add_callback.call(n)
+		else:
+			RunState.add_metal(n)
+	return true
+
+
+func apply_buff_def(def: Resource) -> bool:
+	if def == null:
+		return false
+	var effect: Dictionary = def.effect.duplicate()
+	effect["id"] = def.id
+	if def.effect.has("max_takes"):
+		effect["max_takes"] = def.effect["max_takes"]
+	return apply_effect(effect)

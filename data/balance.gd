@@ -1,8 +1,8 @@
 class_name Balance
 extends Object
 
-# Balance pass (Task 11): numbers left as-is — skilled run ~10-15 min feel.
-# START_METAL=40 covers solar(15)+turret(25); wrecks 8*40=320 for full build-out.
+# Economy pressure (Task 7): scarcer metal, higher module costs.
+# START_METAL=28; wrecks 5+7+5+4=21 → map metal ~652; harvest 6 base / ×2.2 scrap arm.
 # REPAIR_RATE 4%/s → ~17.5s to 70% with 1 purifier, faster with 2.
 # Wave: 8*8 dps peak theoretical; core 100 HP + turrets keep it survivable.
 
@@ -20,13 +20,13 @@ static func move_speed(leg_count: int, sprinting: bool = false) -> float:
 	if sprinting:
 		spd *= SPRINT_MULT
 	return spd
-const START_METAL := 40
+const START_METAL := 28
 const START_ENERGY := 50.0
 const START_ENERGY_CAP := 50.0
 const CORE_HP := 100.0
 const HARVEST_RANGE := 48.0
-const HARVEST_RATE := 8.0  # metal per second base
-const SCRAP_ARM_MULTIPLIER := 2.5
+const HARVEST_RATE := 6.0  # metal per second base
+const SCRAP_ARM_MULTIPLIER := 2.2
 const REPAIR_RANGE := 64.0
 const REPAIR_RATE := 4.0  # % per second per active purifier
 const WAVE_REPAIR_THRESHOLD := 70.0

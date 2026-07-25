@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barrage_protocol"
+rarity = 2
+display_name = "弹幕协议"
+emoji = "💥"
+description = "炮塔射速约 +50%"
+effect = {
+"turret_cooldown_mult": 0.67
+}

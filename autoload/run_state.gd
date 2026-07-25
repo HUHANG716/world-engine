@@ -7,11 +7,11 @@ signal repair_changed(value: float)
 signal build_mode_changed(active: bool)
 signal run_ended(won: bool)
 
-var metal: int = 40
-var energy: float = 50.0
-var energy_cap: float = 50.0
-var core_hp: float = 100.0
-var core_hp_max: float = 100.0
+var metal: int = Balance.START_METAL
+var energy: float = Balance.START_ENERGY
+var energy_cap: float = Balance.START_ENERGY_CAP
+var core_hp: float = Balance.CORE_HP
+var core_hp_max: float = Balance.CORE_HP
 var repair: float = 0.0
 var build_mode: bool = false
 var run_over: bool = false
@@ -25,11 +25,12 @@ func _ready() -> void:
 
 
 func reset() -> void:
-	metal = 40
-	energy = 50.0
-	energy_cap = 50.0
-	core_hp = 100.0
-	core_hp_max = 100.0
+	RunBuffs.reset()
+	metal = Balance.START_METAL
+	energy = Balance.START_ENERGY
+	energy_cap = Balance.START_ENERGY_CAP
+	core_hp = Balance.CORE_HP
+	core_hp_max = Balance.CORE_HP
 	repair = 0.0
 	build_mode = false
 	run_over = false

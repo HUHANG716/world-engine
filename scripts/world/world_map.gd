@@ -7,10 +7,10 @@ const WALL_COLOR := Color("1A252F")
 const PATH_COLOR := Color(0.35, 0.38, 0.32, 0.55)
 
 const ZONES: Array[Dictionary] = [
-	{"id": "a", "name": "荒原", "display": "荒原信标", "center": Vector2(-1200, -1200), "color": Color("2C3E50"), "wrecks": 7, "wreck_metal": 35.0},
-	{"id": "b", "name": "工业", "display": "工业信标", "center": Vector2(1200, -1200), "color": Color("4A3728"), "wrecks": 10, "wreck_metal": 55.0},
-	{"id": "c", "name": "污染", "display": "污染信标", "center": Vector2(-1200, 1200), "color": Color("3D2E4A"), "wrecks": 6, "wreck_metal": 40.0},
-	{"id": "d", "name": "修复核", "display": "核心信标", "center": Vector2(1200, 1200), "color": Color("3D4A2E"), "wrecks": 5, "wreck_metal": 45.0},
+	{"id": "a", "name": "荒原", "display": "荒原信标", "center": Vector2(-1200, -1200), "color": Color("2C3E50"), "wrecks": 5, "wreck_metal": 28.0},
+	{"id": "b", "name": "工业", "display": "工业信标", "center": Vector2(1200, -1200), "color": Color("4A3728"), "wrecks": 7, "wreck_metal": 36.0},
+	{"id": "c", "name": "污染", "display": "污染信标", "center": Vector2(-1200, 1200), "color": Color("3D2E4A"), "wrecks": 5, "wreck_metal": 28.0},
+	{"id": "d", "name": "修复核", "display": "核心信标", "center": Vector2(1200, 1200), "color": Color("3D4A2E"), "wrecks": 4, "wreck_metal": 30.0},
 ]
 
 const WRECK_OFFSETS: Array[Vector2] = [
