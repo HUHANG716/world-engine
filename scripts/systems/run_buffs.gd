@@ -18,6 +18,7 @@ const BASE_BUFF_PATHS := [
 	"res://data/buffs/sharp_rounds.tres",
 	"res://data/buffs/grid_boost.tres",
 	"res://data/buffs/iron_will.tres",
+	"res://data/buffs/long_barrel.tres",
 ]
 
 const UNLOCK_BUFFS := {
@@ -39,6 +40,7 @@ var _damage_taken_mult: float = 1.0  # multiplicative stack: *= m
 var _turret_cooldown_mult: float = 1.0
 var _turret_energy_mult: float = 1.0
 var _harvest_range_mult: float = 1.0
+var _turret_range_mult: float = 1.0
 var _dismantle_refund_add: float = 0.0
 var core_shield: float = 0.0
 var last_stand_ready: bool = false
@@ -100,6 +102,7 @@ func reset() -> void:
 	_turret_cooldown_mult = 1.0
 	_turret_energy_mult = 1.0
 	_harvest_range_mult = 1.0
+	_turret_range_mult = 1.0
 	_dismantle_refund_add = 0.0
 	core_shield = 0.0
 	last_stand_ready = false
@@ -140,6 +143,10 @@ func turret_energy_mult() -> float:
 
 func harvest_range_mult() -> float:
 	return _harvest_range_mult
+
+
+func turret_range_mult() -> float:
+	return _turret_range_mult
 
 
 func dismantle_refund() -> float:
@@ -192,6 +199,8 @@ func apply_effect(effect: Dictionary) -> bool:
 		_turret_energy_mult *= float(effect["turret_energy_mult"])
 	if effect.has("harvest_range_mult"):
 		_harvest_range_mult *= float(effect["harvest_range_mult"])
+	if effect.has("turret_range_mult"):
+		_turret_range_mult *= float(effect["turret_range_mult"])
 	if effect.has("dismantle_refund_add"):
 		_dismantle_refund_add += float(effect["dismantle_refund_add"])
 	if effect.has("core_hp_flat"):

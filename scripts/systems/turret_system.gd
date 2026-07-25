@@ -27,7 +27,7 @@ func _process(delta: float) -> void:
 		if cd > 0.0:
 			continue
 		var origin := machine.get_world_position_of_cell(cell)
-		var target := _nearest_enemy(origin, view.def.turret_range, enemies)
+		var target := _nearest_enemy(origin, view.def.turret_range * RunBuffs.turret_range_mult(), enemies)
 		if target == null:
 			continue
 		if not energy_rt.try_spend(view.def.turret_energy_per_shot * RunBuffs.turret_energy_mult()):

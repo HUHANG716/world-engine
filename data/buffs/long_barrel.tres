@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"long_barrel"
+rarity = 1
+display_name = "加长炮管"
+emoji = "🔭"
+description = "炮塔射程 +25%"
+effect = {
+"turret_range_mult": 1.25
+}

@@ -53,6 +53,16 @@ func test_harvest_range_mult() -> void:
 	assert_almost_eq(rb.harvest_range_mult(), 1.44, 0.001)
 
 
+func test_turret_range_mult() -> void:
+	var rb = _make()
+	rb.reset()
+	assert_almost_eq(rb.turret_range_mult(), 1.0, 0.001)
+	rb.apply_effect({ "turret_range_mult": 1.25 })
+	assert_almost_eq(rb.turret_range_mult(), 1.25, 0.001)
+	rb.apply_effect({ "turret_range_mult": 1.25 })
+	assert_almost_eq(rb.turret_range_mult(), 1.5625, 0.001)
+
+
 func test_last_stand_triggers_once() -> void:
 	var rb = _make()
 	rb.reset()
@@ -70,10 +80,11 @@ func test_last_stand_triggers_once() -> void:
 func test_reset_clears_new_hooks() -> void:
 	var rb = _make()
 	rb.reset()
-	rb.apply_effect({ "turret_energy_mult": 0.85, "harvest_range_mult": 1.2, "last_stand": true })
+	rb.apply_effect({ "turret_energy_mult": 0.85, "harvest_range_mult": 1.2, "turret_range_mult": 1.25, "last_stand": true })
 	rb.reset()
 	assert_almost_eq(rb.turret_energy_mult(), 1.0, 0.001)
 	assert_almost_eq(rb.harvest_range_mult(), 1.0, 0.001)
+	assert_almost_eq(rb.turret_range_mult(), 1.0, 0.001)
 	assert_false(rb.last_stand_ready)
 	assert_false(rb.try_last_stand())
 
