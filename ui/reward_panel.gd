@@ -22,6 +22,27 @@ func _ready() -> void:
 		btn.visible = false
 
 
+func show_buff_choices(defs: Array[BuffDef]) -> void:
+	visible = true
+	if _title:
+		_title.text = "战后协议 · 选择一项强化"
+	for i in _buttons.size():
+		var btn := _buttons[i]
+		if i < defs.size() and defs[i] != null:
+			var def: BuffDef = defs[i]
+			var rare_names: Array[String] = ["普通", "稀有", "史诗"]
+			var rare: String = rare_names[clampi(int(def.rarity), 0, 2)]
+			var icon := def.emoji if def.emoji != "" else "✨"
+			btn.text = "%s %s（%s）\n%s" % [icon, def.display_name, rare, def.description]
+			btn.set_meta("buff_id", def.id)
+			btn.visible = true
+			btn.disabled = false
+		else:
+			btn.visible = false
+			btn.set_meta("buff_id", &"")
+
+
+## Legacy module 3-pick UI (unused; free place path removed from rewards).
 func show_choices(defs: Array[ModuleDef]) -> void:
 	visible = true
 	if _title:
@@ -32,12 +53,12 @@ func show_choices(defs: Array[ModuleDef]) -> void:
 			var def: ModuleDef = defs[i]
 			var icon := def.emoji if def.emoji != "" else "📦"
 			btn.text = "%s %s\n🔩%d · ❤️%.0f" % [icon, def.display_name, def.metal_cost, def.max_hp]
-			btn.set_meta("module_id", def.id)
+			btn.set_meta("buff_id", def.id)
 			btn.visible = true
 			btn.disabled = false
 		else:
 			btn.visible = false
-			btn.set_meta("module_id", &"")
+			btn.set_meta("buff_id", &"")
 
 
 func hide_panel() -> void:
@@ -50,9 +71,7 @@ func _on_btn(index: int) -> void:
 	if index < 0 or index >= _buttons.size():
 		return
 	var btn := _buttons[index]
-	if not btn.has_meta("module_id"):
-		return
-	var id: StringName = btn.get_meta("module_id") as StringName
+	var id: StringName = btn.get_meta("buff_id", &"") as StringName
 	if id == &"":
 		return
 	choice_made.emit(id)

@@ -63,9 +63,7 @@ func _handle_free_place_input(event: InputEvent) -> void:
 			free_place_id = &""
 			_hide_ghost()
 			_clear_free_place_hint()
-			var reward := get_tree().get_first_node_in_group("reward_system")
-			if reward and reward.has_method("place_done"):
-				reward.place_done()
+			# Free place is debug-only; post-wave rewards no longer gate on placement.
 			get_viewport().set_input_as_handled()
 
 
