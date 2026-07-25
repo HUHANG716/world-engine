@@ -22,16 +22,40 @@ static func zone_at(pos: Vector2) -> String:
 	return "d"
 
 
-static func zone_cap(zone_id: String) -> int:
-	return int(ZONE_CAPS.get(zone_id, 2))
+## 0..1 from active beacon repair % (map pressure).
+static func escalation(repair: float) -> float:
+	return clampf(repair / 100.0, 0.0, 1.0)
 
 
-static func needed_in_zone(zone_id: String, current_in_zone: int, global_count: int) -> int:
-	if global_count >= GLOBAL_CAP:
+static func zone_cap(zone_id: String, active_zone: String = "", repair: float = 0.0) -> int:
+	var base := int(ZONE_CAPS.get(zone_id, 2))
+	if active_zone != "" and zone_id == active_zone:
+		# Active zone fills up as repair rises (+0..3).
+		base += int(round(escalation(repair) * 3.0))
+	return base
+
+
+static func global_cap(repair: float = 0.0, active_zone: String = "") -> int:
+	var bonus := int(round(escalation(repair) * 4.0))
+	# Finale active: slightly higher ceiling.
+	if active_zone == "d":
+		bonus += 1
+	return GLOBAL_CAP + bonus
+
+
+static func needed_in_zone(
+	zone_id: String,
+	current_in_zone: int,
+	global_count: int,
+	active_zone: String = "",
+	repair: float = 0.0
+) -> int:
+	var gcap := global_cap(repair, active_zone)
+	if global_count >= gcap:
 		return 0
-	var cap := zone_cap(zone_id)
+	var cap := zone_cap(zone_id, active_zone, repair)
 	var room_zone := maxi(0, cap - current_in_zone)
-	var room_global := maxi(0, GLOBAL_CAP - global_count)
+	var room_global := maxi(0, gcap - global_count)
 	return mini(room_zone, room_global)
 
 

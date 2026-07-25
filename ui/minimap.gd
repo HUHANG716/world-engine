@@ -27,24 +27,22 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
-	# Frame
 	draw_rect(rect, Color(0.05, 0.07, 0.1, 0.85))
-	# Four zone quadrants
 	var hw := size.x * 0.5
 	var hh := size.y * 0.5
 	draw_rect(Rect2(0, 0, hw, hh), ZONE_COLORS["a"])
 	draw_rect(Rect2(hw, 0, hw, hh), ZONE_COLORS["b"])
 	draw_rect(Rect2(0, hh, hw, hh), ZONE_COLORS["c"])
 	draw_rect(Rect2(hw, hh, hw, hh), ZONE_COLORS["d"])
-	# Soft grid cross
 	draw_line(Vector2(hw, 0), Vector2(hw, size.y), Color(1, 1, 1, 0.12), 1.0)
 	draw_line(Vector2(0, hh), Vector2(size.x, hh), Color(1, 1, 1, 0.12), 1.0)
 	draw_rect(rect, Color(0.7, 0.75, 0.8, 0.5), false, 2.0)
 
+	var fog := _explore_fog()
 	var bs := _beacon_system()
 	var logic: BeaconLogic = bs.get_logic() if bs else null
 
-	# Beacons
+	# Beacons (always shown as orientation anchors)
 	for id in ZONE_CENTERS.keys():
 		var pos: Vector2 = _world_to_map(ZONE_CENTERS[id])
 		var col := Color(0.5, 0.55, 0.5, 0.7)
@@ -67,29 +65,33 @@ func _draw() -> void:
 		draw_circle(pos, r + 2.0, Color(0, 0, 0, 0.35))
 		draw_circle(pos, r, col)
 
-	# Enemies
 	var tree := get_tree()
+	# Enemies / wrecks / POIs only in revealed fog cells
 	if tree:
 		for e in tree.get_nodes_in_group("enemies"):
 			if e is Node2D and is_instance_valid(e):
-				var ep := _world_to_map((e as Node2D).global_position)
+				var wp: Vector2 = (e as Node2D).global_position
+				if fog and not fog.is_revealed(wp):
+					continue
+				var ep := _world_to_map(wp)
 				if rect.has_point(ep):
 					draw_circle(ep, 2.0, Color(1.0, 0.25, 0.2, 0.9))
 
-	# Wrecks — brighter / larger when unlock_qol_wreck_ping is unlocked
 	var wreck_ping := MetaProgress.is_unlocked(&"unlock_qol_wreck_ping")
 	var wreck_r := 3.5 if wreck_ping else 2.0
 	var wreck_col := Color(0.95, 0.65, 0.25, 0.95) if wreck_ping else Color(0.55, 0.4, 0.25, 0.55)
 	if tree:
 		for w in tree.get_nodes_in_group("metal_wrecks"):
 			if w is Node2D and is_instance_valid(w):
-				var wp := _world_to_map((w as Node2D).global_position)
-				if rect.has_point(wp):
+				var wp2: Vector2 = (w as Node2D).global_position
+				if fog and not fog.is_revealed(wp2) and not wreck_ping:
+					continue
+				var wmap := _world_to_map(wp2)
+				if rect.has_point(wmap):
 					if wreck_ping:
-						draw_circle(wp, wreck_r + 1.5, Color(1.0, 0.85, 0.3, 0.35))
-					draw_circle(wp, wreck_r, wreck_col)
+						draw_circle(wmap, wreck_r + 1.5, Color(1.0, 0.85, 0.3, 0.35))
+					draw_circle(wmap, wreck_r, wreck_col)
 
-	# Discovered POIs only
 	if tree:
 		for p in tree.get_nodes_in_group("map_pois"):
 			if not is_instance_valid(p):
@@ -102,6 +104,24 @@ func _draw() -> void:
 				var col := Color(0.4, 0.9, 0.5, 0.95) if claimed else Color(1.0, 0.9, 0.35, 0.95)
 				draw_circle(pp, 3.5, col)
 
+	# Fog overlay (unexplored)
+	if fog:
+		var cell := fog.cell_size()
+		var ix0 := floori(-MAP_HALF / cell)
+		var iy0 := floori(-MAP_HALF / cell)
+		var ix1 := floori(MAP_HALF / cell)
+		var iy1 := floori(MAP_HALF / cell)
+		for ix in range(ix0, ix1 + 1):
+			for iy in range(iy0, iy1 + 1):
+				if fog.is_cell_revealed(ix, iy):
+					continue
+				var world_tl := Vector2(float(ix) * cell, float(iy) * cell)
+				var world_br := world_tl + Vector2(cell, cell)
+				var a := _world_to_map(world_tl)
+				var b := _world_to_map(world_br)
+				var fr := Rect2(a, b - a).abs()
+				draw_rect(fr, Color(0.02, 0.03, 0.05, 0.72))
+
 	# Player
 	var machine := _machine()
 	if machine:
@@ -109,13 +129,9 @@ func _draw() -> void:
 		mp = mp.clamp(Vector2(3, 3), size - Vector2(3, 3))
 		draw_circle(mp, 5.5, Color(0, 0, 0, 0.5))
 		draw_circle(mp, 4.0, Color(1.0, 0.95, 0.35, 1.0))
-		# facing tick using velocity if moving
 		if machine.velocity.length_squared() > 10.0:
 			var dir := machine.velocity.normalized()
-			var tip := mp + dir * 8.0
-			draw_line(mp, tip, Color(1, 1, 1, 0.9), 2.0)
-
-
+			draw_line(mp, mp + dir * 8.0, Color(1, 1, 1, 0.9), 2.0)
 
 
 func _world_to_map(world: Vector2) -> Vector2:
@@ -136,3 +152,10 @@ func _beacon_system() -> BeaconSystem:
 	if tree == null:
 		return null
 	return tree.get_first_node_in_group("beacon_system") as BeaconSystem
+
+
+func _explore_fog() -> ExploreFog:
+	var tree := get_tree()
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group("explore_fog") as ExploreFog

@@ -64,19 +64,42 @@ func _wave_is_hot() -> bool:
 
 
 func _refill_all_zones() -> void:
+	var active := _active_zone_id()
+	var repair := RunState.repair
 	var global_n := _count_ambient()
-	if global_n >= AmbientSpawnLogic.GLOBAL_CAP:
+	var gcap := AmbientSpawnLogic.global_cap(repair, active)
+	if global_n >= gcap:
 		return
-	for zid in ["a", "b", "c", "d"]:
-		var in_z := _count_ambient_in_zone(zid)
-		var need := AmbientSpawnLogic.needed_in_zone(zid, in_z, global_n)
+	# Prefer refilling the active beacon zone first under pressure.
+	var order: Array = [active, "a", "b", "c", "d"]
+	var seen: Dictionary = {}
+	for zid in order:
+		var zs := str(zid)
+		if seen.has(zs) or zs == "":
+			continue
+		seen[zs] = true
+		var in_z := _count_ambient_in_zone(zs)
+		var need := AmbientSpawnLogic.needed_in_zone(zs, in_z, global_n, active, repair)
 		if need <= 0:
 			continue
-		# Spawn at most 1 per zone per tick to avoid pop storms
-		if _spawn_one(zid):
-			global_n += 1
-		if global_n >= AmbientSpawnLogic.GLOBAL_CAP:
+		# Active zone under pressure: allow 2 spawns per tick.
+		var batch := 2 if zs == active and AmbientSpawnLogic.escalation(repair) >= 0.5 else 1
+		for _i in batch:
+			if need <= 0 or global_n >= gcap:
+				break
+			if _spawn_one(zs):
+				global_n += 1
+				need -= 1
+		if global_n >= gcap:
 			return
+
+
+func _active_zone_id() -> String:
+	var bs := get_tree().get_first_node_in_group("beacon_system") as BeaconSystem
+	if bs == null:
+		return "a"
+	var id := bs.get_logic().active_id
+	return id if id != "" else "a"
 
 
 func _count_ambient() -> int:

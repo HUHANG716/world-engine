@@ -15,6 +15,17 @@ func test_needed_respects_zone_and_global_cap() -> void:
 	assert_eq(AmbientSpawnLogic.needed_in_zone("c", 0, AmbientSpawnLogic.GLOBAL_CAP - 1), 1)
 
 
+func test_escalation_raises_active_zone_and_global_cap() -> void:
+	assert_almost_eq(AmbientSpawnLogic.escalation(0.0), 0.0, 0.001)
+	assert_almost_eq(AmbientSpawnLogic.escalation(50.0), 0.5, 0.001)
+	assert_eq(AmbientSpawnLogic.zone_cap("a", "a", 0.0), 2)
+	assert_eq(AmbientSpawnLogic.zone_cap("a", "a", 100.0), 5)
+	assert_eq(AmbientSpawnLogic.zone_cap("a", "b", 100.0), 2)
+	assert_eq(AmbientSpawnLogic.global_cap(0.0, "a"), AmbientSpawnLogic.GLOBAL_CAP)
+	assert_gt(AmbientSpawnLogic.global_cap(100.0, "a"), AmbientSpawnLogic.GLOBAL_CAP)
+	assert_gt(AmbientSpawnLogic.global_cap(100.0, "d"), AmbientSpawnLogic.global_cap(100.0, "a"))
+
+
 func test_pick_kind_a_only_melee_or_ranged() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1

@@ -161,17 +161,22 @@ func _add_zone_structure() -> void:
 	props.name = "ZoneProps"
 	props.z_index = -8
 	add_child(props)
-	# Industrial corridors (zone B) — force longer routes around walls
+	# Industrial corridors (zone B) — longer maze
 	var b := Vector2(1200, -1200)
-	_add_prop_block(props, b + Vector2(-280, -120), Vector2(40, 420), Color(0.25, 0.18, 0.12, 0.95))
-	_add_prop_block(props, b + Vector2(280, 80), Vector2(40, 380), Color(0.25, 0.18, 0.12, 0.95))
-	_add_prop_block(props, b + Vector2(0, -320), Vector2(360, 36), Color(0.28, 0.2, 0.12, 0.95))
-	_add_prop_block(props, b + Vector2(40, 300), Vector2(320, 36), Color(0.28, 0.2, 0.12, 0.95))
-	# Finale ring markers (zone D) — visual approach lanes
+	_add_prop_block(props, b + Vector2(-280, -120), Vector2(40, 520), Color(0.25, 0.18, 0.12, 0.95))
+	_add_prop_block(props, b + Vector2(280, 80), Vector2(40, 480), Color(0.25, 0.18, 0.12, 0.95))
+	_add_prop_block(props, b + Vector2(0, -320), Vector2(420, 36), Color(0.28, 0.2, 0.12, 0.95))
+	_add_prop_block(props, b + Vector2(40, 300), Vector2(400, 36), Color(0.28, 0.2, 0.12, 0.95))
+	_add_prop_block(props, b + Vector2(-80, -20), Vector2(200, 32), Color(0.3, 0.22, 0.14, 0.95))
+	# Wasteland A: open markers only (no solids) — contrast with B
+	var a := Vector2(-1200, -1200)
+	_add_prop_block(props, a + Vector2(0, -500), Vector2(90, 14), Color(0.4, 0.45, 0.5, 0.35), false)
+	# Finale ring markers (zone D)
 	var d := Vector2(1200, 1200)
 	for ang in [0.0, PI * 0.5, PI, PI * 1.5]:
 		var p := d + Vector2(cos(ang), sin(ang)) * 380.0
-		_add_prop_block(props, p, Vector2(70, 18), Color(0.35, 0.45, 0.25, 0.7), false)
+		_add_prop_block(props, p, Vector2(90, 20), Color(0.35, 0.45, 0.25, 0.75), false)
+		_add_prop_block(props, p + Vector2(cos(ang), sin(ang)) * 60.0, Vector2(40, 40), Color(0.4, 0.5, 0.28, 0.4), false)
 
 
 func _add_prop_block(parent: Node2D, pos: Vector2, size: Vector2, color: Color, solid: bool = true) -> void:
