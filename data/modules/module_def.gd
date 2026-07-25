@@ -4,6 +4,7 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var emoji: String = "📦"
+@export var description: String = ""
 @export var metal_cost: int = 10
 @export var max_hp: float = 50.0
 @export var energy_produce: float = 0.0  # per second

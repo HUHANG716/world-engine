@@ -12,10 +12,10 @@ script = ExtResource("1_bp")
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -260.0
+offset_left = -300.0
 offset_top = 12.0
 offset_right = -12.0
-offset_bottom = 420.0
+offset_bottom = 520.0
 grow_horizontal = 0
 
 [node name="Margin" type="MarginContainer" parent="Panel"]
@@ -33,3 +33,16 @@ theme_override_constants/separation = 6
 layout_mode = 2
 text = "🔧 建造模块"
 horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "左键放置 · 右键拆除"
+horizontal_alignment = 1
+
+[node name="Detail" type="Label" parent="Panel/Margin/VBox"]
+custom_minimum_size = Vector2(260, 90)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "选择模块查看作用"
+autowrap_mode = 3

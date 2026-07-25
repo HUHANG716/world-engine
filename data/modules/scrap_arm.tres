@@ -7,6 +7,7 @@ script = ExtResource("1")
 id = &"scrap_arm"
 display_name = "拆解臂"
 emoji = "🦾"
+description = "靠近废墟时采集更快"
 metal_cost = 20
 max_hp = 45.0
 energy_consume = 1.0

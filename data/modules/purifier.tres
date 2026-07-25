@@ -7,6 +7,7 @@ script = ExtResource("1")
 id = &"purifier"
 display_name = "净化器"
 emoji = "🌿"
+description = "在绿信标旁推进修复（耗电）"
 metal_cost = 30
 max_hp = 45.0
 energy_consume = 3.0
