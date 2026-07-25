@@ -31,8 +31,8 @@ func _process(delta: float) -> void:
 			continue
 		if not energy_rt.try_spend(view.def.turret_energy_per_shot):
 			continue
-		_spawn_bullet(origin, target, view.def.turret_damage)
-		_cooldowns[cell] = view.def.turret_cooldown
+		_spawn_bullet(origin, target, view.def.turret_damage * RunBuffs.turret_damage_mult())
+		_cooldowns[cell] = view.def.turret_cooldown * RunBuffs.turret_cooldown_mult()
 
 
 func _spawn_bullet(from: Vector2, target: Node2D, damage: float) -> void:

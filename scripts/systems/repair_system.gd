@@ -3,7 +3,7 @@ extends Node
 
 
 static func compute_repair(current: float, purifiers: int, delta: float, throttle: float) -> float:
-	return minf(100.0, current + Balance.REPAIR_RATE * float(purifiers) * delta * throttle)
+	return minf(100.0, current + Balance.REPAIR_RATE * float(purifiers) * delta * throttle * RunBuffs.repair_mult())
 
 
 func _process(delta: float) -> void:
@@ -30,7 +30,7 @@ func _process(delta: float) -> void:
 		throttle = energy_rt.get_throttle()
 	if throttle <= 0.0:
 		return
-	var amount := Balance.REPAIR_RATE * float(purifiers) * delta * throttle
+	var amount := Balance.REPAIR_RATE * float(purifiers) * delta * throttle * RunBuffs.repair_mult()
 	logic.add_repair(amount)
 	RunState.repair = logic.get_active_repair()
 	RunState.repair_changed.emit(RunState.repair)

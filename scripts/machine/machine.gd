@@ -76,7 +76,7 @@ func dismantle(cell: Vector2i) -> bool:
 	var view: ModuleView = modules[cell]
 	modules.erase(cell)
 	view.queue_free()
-	RunState.add_metal(int(def.metal_cost * Balance.DISMANTLE_REFUND))
+	RunState.add_metal(int(def.metal_cost * RunBuffs.dismantle_refund()))
 	if def.energy_cap_bonus != 0.0:
 		RunState.energy_cap = maxf(Balance.START_ENERGY_CAP, RunState.energy_cap - def.energy_cap_bonus)
 		RunState.energy = minf(RunState.energy, RunState.energy_cap)
@@ -132,8 +132,10 @@ func get_nearest_module_cell(from_global: Vector2, prefer_legs: bool = false) ->
 func apply_damage_to_cell(cell: Vector2i, amount: float) -> void:
 	if not modules.has(cell):
 		return
+	amount *= RunBuffs.damage_taken_mult()
 	var view: ModuleView = modules[cell]
 	if view.def.is_core:
+		amount = RunBuffs.absorb_core_damage(amount)
 		RunState.core_hp = maxf(0.0, RunState.core_hp - amount)
 		RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
 		view.hp = RunState.core_hp
@@ -182,7 +184,7 @@ func _physics_process(delta: float) -> void:
 		# Start only above hysteresis threshold
 		if RunState.energy >= Balance.SPRINT_START_ENERGY and _pay_sprint_cost(delta):
 			is_sprinting = true
-	velocity = dir * Balance.move_speed(leg_count(), is_sprinting)
+	velocity = dir * Balance.move_speed(leg_count(), is_sprinting) * RunBuffs.move_mult()
 	move_and_slide()
 
 
