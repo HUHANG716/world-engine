@@ -13,6 +13,9 @@ var prefer_legs: bool = false
 var attack_range: float = 20.0
 ## Wild map enemies (not beacon-wave); cleared on wave prepare.
 var is_ambient: bool = false
+## Rank flags for wave elites / boss (visual scale + death hooks).
+var is_elite: bool = false
+var is_boss: bool = false
 
 var _attack_cd: float = 0.0
 var _target_cell: Vector2i = Vector2i(999, 999)
@@ -24,6 +27,8 @@ var _wander_t: float = 0.0
 ## Event spawns (mine/outpost): cannot deal damage for a short time after appear.
 var combat_grace: float = 0.0
 var _priority_marked: bool = false
+## Persistent emoji scale for elite (~1.35) / boss (~1.75); hit-flash restores to this.
+var _rank_scale: float = 1.0
 
 
 func setup(p_hp: float, p_speed: float, p_damage: float, p_interval: float, p_prefer_legs: bool = false) -> void:
@@ -42,6 +47,32 @@ func mark_ambient() -> void:
 		add_to_group("ambient_enemies")
 
 
+func mark_elite() -> void:
+	is_elite = true
+	if not is_in_group("elites"):
+		add_to_group("elites")
+	_apply_rank_visual(1.35)
+
+
+func mark_boss() -> void:
+	is_boss = true
+	is_elite = false
+	if not is_in_group("bosses"):
+		add_to_group("bosses")
+	_apply_rank_visual(1.75)
+
+
+func _apply_rank_visual(scale_mul: float) -> void:
+	_rank_scale = scale_mul
+	if _emoji_label:
+		_emoji_label.scale = Vector2(scale_mul, scale_mul)
+
+
+## Virtual no-op; subclasses override for toast/metal on elite or boss death.
+func on_elite_or_boss_death() -> void:
+	pass
+
+
 ## Call after placing event guards so they don't instantly slap the player.
 func arm_event_spawn(grace: float = 1.1) -> void:
 	_aggro = true
@@ -54,16 +85,20 @@ func set_priority_marked(on: bool) -> void:
 	if _emoji_label:
 		if on:
 			_emoji_label.modulate = Color(1.0, 0.9, 0.2, 1.0)
-			_emoji_label.scale = Vector2(1.35, 1.35)
+			_emoji_label.scale = Vector2(maxf(_rank_scale, 1.35), maxf(_rank_scale, 1.35))
 		else:
 			_emoji_label.modulate = Color.WHITE
-			_emoji_label.scale = Vector2.ONE
+			_emoji_label.scale = Vector2(_rank_scale, _rank_scale)
 
 
 func _ready() -> void:
 	add_to_group("enemies")
 	if is_ambient and not is_in_group("ambient_enemies"):
 		add_to_group("ambient_enemies")
+	if is_elite and not is_in_group("elites"):
+		add_to_group("elites")
+	if is_boss and not is_in_group("bosses"):
+		add_to_group("bosses")
 	collision_layer = 4
 	collision_mask = 0
 	_home = global_position
@@ -78,6 +113,12 @@ func _apply_emoji_visual() -> void:
 		_emoji_label.queue_free()
 	_emoji_label = EmojiVisual.make_label(emoji, 26.0)
 	add_child(_emoji_label)
+	# Re-apply rank scale if mark_elite/mark_boss ran before emoji existed (pre-_ready).
+	if _rank_scale != 1.0:
+		_emoji_label.scale = Vector2(_rank_scale, _rank_scale)
+	if _priority_marked:
+		_emoji_label.modulate = Color(1.0, 0.9, 0.2, 1.0)
+		_emoji_label.scale = Vector2(maxf(_rank_scale, 1.35), maxf(_rank_scale, 1.35))
 
 
 func take_damage(amount: float) -> void:
@@ -85,12 +126,15 @@ func take_damage(amount: float) -> void:
 	if is_ambient:
 		_aggro = true
 	if _emoji_label:
+		var rest_scale := Vector2(_rank_scale, _rank_scale)
+		if _priority_marked:
+			rest_scale = Vector2(maxf(_rank_scale, 1.35), maxf(_rank_scale, 1.35))
 		_emoji_label.modulate = Color(1.0, 0.45, 0.4, 1.0)
-		_emoji_label.scale = Vector2(1.25, 1.25)
+		_emoji_label.scale = Vector2(1.25, 1.25) * maxf(_rank_scale, 1.0)
 		var tw := create_tween()
 		tw.set_parallel(true)
-		tw.tween_property(_emoji_label, "modulate", Color.WHITE, 0.14)
-		tw.tween_property(_emoji_label, "scale", Vector2.ONE, 0.14)
+		tw.tween_property(_emoji_label, "modulate", Color.WHITE if not _priority_marked else Color(1.0, 0.9, 0.2, 1.0), 0.14)
+		tw.tween_property(_emoji_label, "scale", rest_scale, 0.14)
 	var hud: Node = null
 	if is_inside_tree():
 		var tree := get_tree()
@@ -103,6 +147,8 @@ func take_damage(amount: float) -> void:
 			hud.spawn_float(global_position, "×", Color(1.0, 0.5, 0.2), 18)
 		if is_ambient:
 			RunState.add_metal(1)
+		if is_elite or is_boss:
+			on_elite_or_boss_death()
 		queue_free()
 
 
