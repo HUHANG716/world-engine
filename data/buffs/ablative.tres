@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ablative"
+rarity = 1
+display_name = "烧蚀镀层"
+emoji = "🧱"
+description = "受到伤害 -15%"
+effect = {
+"damage_taken_mult": 0.85
+}

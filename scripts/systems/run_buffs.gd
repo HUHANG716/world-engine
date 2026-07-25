@@ -1,6 +1,20 @@
 extends Node
 ## Autoload RunBuffs — run-scoped stacking multipliers and exclusive flags.
 
+const BASE_BUFF_PATHS := [
+	"res://data/buffs/scrap_yield.tres",
+	"res://data/buffs/power_trim.tres",
+	"res://data/buffs/servo_tune.tres",
+	"res://data/buffs/recycle_protocol.tres",
+	"res://data/buffs/overbore.tres",
+	"res://data/buffs/cleanse_boost.tres",
+	"res://data/buffs/core_plate.tres",
+	"res://data/buffs/ablative.tres",
+	"res://data/buffs/metal_airdrop.tres",
+	"res://data/buffs/barrage_protocol.tres",
+	"res://data/buffs/emergency_shield.tres",
+]
+
 var owned_ids: Array[StringName] = []
 var _taken_exclusive: Dictionary = {}  # id -> true
 var _harvest_bonus: float = 0.0
@@ -14,6 +28,31 @@ var _dismantle_refund_add: float = 0.0
 var core_shield: float = 0.0
 ## Optional for tests; in game uses RunState.add_metal
 var metal_add_callback: Callable = Callable()
+
+
+func load_base_pool_entries() -> Array:
+	var out: Array = []
+	for path in BASE_BUFF_PATHS:
+		var def: BuffDef = load(path)
+		if def == null:
+			continue
+		if not can_offer(def.id):
+			continue
+		var w := 60.0
+		if def.rarity == BuffDef.Rarity.RARE:
+			w = 30.0
+		elif def.rarity == BuffDef.Rarity.EPIC:
+			w = 10.0
+		out.append({"id": def.id, "rarity": int(def.rarity), "weight": w, "def": def})
+	return out
+
+
+func get_def(id: StringName) -> BuffDef:
+	for path in BASE_BUFF_PATHS:
+		var def: BuffDef = load(path)
+		if def and def.id == id:
+			return def
+	return null
 
 
 func reset() -> void:

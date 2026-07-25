@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"emergency_shield"
+rarity = 2
+display_name = "应急护盾"
+emoji = "🔵"
+description = "核心吸收 40 点伤害"
+effect = {
+"core_shield_flat": 40,
+"max_takes": 1
+}

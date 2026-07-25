@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"core_plate"
+rarity = 1
+display_name = "核心装甲"
+emoji = "🛡️"
+description = "核心最大生命 +25"
+effect = {
+"core_hp_flat": 25
+}
