@@ -10,6 +10,7 @@ config/icon="res://icon.svg"
 [autoload]
 FontBootstrap="*res://autoload/font_bootstrap.gd"
 RunState="*res://autoload/run_state.gd"
+MetaProgress="*res://autoload/meta_progress.gd"
 RunBuffs="*res://scripts/systems/run_buffs.gd"
 
 [display]
