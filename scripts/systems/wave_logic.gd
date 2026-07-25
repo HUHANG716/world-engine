@@ -96,6 +96,35 @@ static func pulse_plan(zone_id: String) -> Array:
 			return [{"t": 0.0, "frac": 1.0}]
 
 
+## kind: 0 none, 5 silencer, 6 caller
+static func elite_kind_for_pulse(zone_id: String, pulse_index: int, pulse_count: int) -> int:
+	if zone_id == "a" or pulse_count <= 0:
+		return 0
+	var last := pulse_count - 1
+	match zone_id:
+		"b":
+			return 5 if pulse_index == last else 0
+		"c", "d":
+			# Mid pulse (index 1 when ≥3 pulses); else last-1 if only 2
+			if pulse_count >= 3 and pulse_index == 1:
+				return 6
+			if pulse_count == 2 and pulse_index == 0:
+				return 6
+			return 0
+		_:
+			return 0
+
+
+static func boss_on_final_pulse(zone_id: String) -> bool:
+	return zone_id == "c" or zone_id == "d"
+
+
+static func trash_scale_for_special(has_elite: bool, has_boss: bool) -> float:
+	if has_elite or has_boss:
+		return Balance.SPECIAL_TRASH_SCALE
+	return 1.0
+
+
 func on_repair(repair: float, prepare_time: float = -1.0) -> void:
 	if state == State.IDLE and repair >= Balance.WAVE_REPAIR_THRESHOLD:
 		force_prepare(prepare_time)

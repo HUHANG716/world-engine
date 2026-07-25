@@ -63,6 +63,36 @@ const SPITFIRE_SHOT_SPEED := 165.0  # slow enough to juke at mid range
 const AMBIENT_DETECT_RANGE := 300.0
 const AMBIENT_LOSE_RANGE := 480.0
 
+# Elites / boss (2026-07-26)
+const SILENCER_HP := 77.0          # ~2.2× spitfire 35
+const SILENCER_SPEED := 52.0
+const SILENCER_DAMAGE := 6.0
+const SILENCER_ATTACK_INTERVAL := 1.3
+const SILENCER_AURA_RADIUS := 200.0
+const SILENCER_COOLDOWN_MULT := 2.0
+
+const CALLER_HP := 42.0            # fragile
+const CALLER_SPEED := 48.0
+const CALLER_DAMAGE := 4.0
+const CALLER_ATTACK_INTERVAL := 1.4
+const CALLER_SUMMON_INTERVAL := 7.0
+const CALLER_SUMMON_WINDUP := 0.6
+const CALLER_SUMMON_COUNT := 2
+const CALLER_MAX_LIVE_SUMMONS := 5
+
+const EXECUTOR_HP := 1000.0        # ~9× brute 110
+const EXECUTOR_SPEED := 38.0
+const EXECUTOR_DAMAGE := 18.0
+const EXECUTOR_ATTACK_INTERVAL := 2.2
+const EXECUTOR_CONE_RANGE := 160.0
+const EXECUTOR_CONE_HALF_ANGLE := 0.55  # radians
+const EXECUTOR_CONE_WINDUP := 0.55
+const EXECUTOR_CORE_LOCK_INTERVAL := 4.5
+const EXECUTOR_CORE_LOCK_DAMAGE := 6.0
+const EXECUTOR_PHASE2_DR := 0.5       # damage taken mult during reinforce windup window
+const EXECUTOR_KILL_METAL := 20
+const SPECIAL_TRASH_SCALE := 0.85
+
 # Per-beacon difficulty (count power, stat mults, prepare, hazard DPS to modules)
 # A easy tutorial → D finale spike
 const ZONE_DIFFICULTY := {
