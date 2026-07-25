@@ -1,6 +1,8 @@
 class_name EnemyBase
 extends CharacterBody2D
 
+const EmojiVisual = preload("res://scripts/util/emoji_visual.gd")
+
 @export var emoji: String = "🤖"
 
 var hp: float = 30.0

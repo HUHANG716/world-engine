@@ -1,4 +1,3 @@
-class_name EmojiVisual
 extends Object
 
 

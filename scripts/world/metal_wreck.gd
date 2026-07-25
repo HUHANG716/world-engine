@@ -1,6 +1,8 @@
 class_name MetalWreck
 extends Area2D
 
+const EmojiVisual = preload("res://scripts/util/emoji_visual.gd")
+
 @export var remaining: float = 40.0
 var _label: Label
 

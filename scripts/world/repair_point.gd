@@ -1,6 +1,8 @@
 class_name RepairPoint
 extends Area2D
 
+const EmojiVisual = preload("res://scripts/util/emoji_visual.gd")
+
 
 func _ready() -> void:
 	add_to_group("repair_point")
