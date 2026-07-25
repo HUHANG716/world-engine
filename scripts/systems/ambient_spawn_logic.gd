@@ -1,0 +1,60 @@
+class_name AmbientSpawnLogic
+extends RefCounted
+
+## Pure helpers for ambient (wild) enemy population.
+
+const ZONE_CAPS := {
+	"a": 2,
+	"b": 3,
+	"c": 4,
+	"d": 3,
+}
+const GLOBAL_CAP := 10
+
+
+static func zone_at(pos: Vector2) -> String:
+	if pos.x < 0.0 and pos.y < 0.0:
+		return "a"
+	if pos.x >= 0.0 and pos.y < 0.0:
+		return "b"
+	if pos.x < 0.0 and pos.y >= 0.0:
+		return "c"
+	return "d"
+
+
+static func zone_cap(zone_id: String) -> int:
+	return int(ZONE_CAPS.get(zone_id, 2))
+
+
+static func needed_in_zone(zone_id: String, current_in_zone: int, global_count: int) -> int:
+	if global_count >= GLOBAL_CAP:
+		return 0
+	var cap := zone_cap(zone_id)
+	var room_zone := maxi(0, cap - current_in_zone)
+	var room_global := maxi(0, GLOBAL_CAP - global_count)
+	return mini(room_zone, room_global)
+
+
+## 0 = sweeper, 1 = cutter, 2 = leech
+static func pick_kind(zone_id: String, rng: RandomNumberGenerator) -> int:
+	match zone_id:
+		"a":
+			return 0
+		"b":
+			return 2 if rng.randf() < 0.2 else 0
+		"c":
+			var r := rng.randf()
+			if r < 0.35:
+				return 2
+			if r < 0.5:
+				return 1
+			return 0
+		"d":
+			var r2 := rng.randf()
+			if r2 < 0.3:
+				return 2
+			if r2 < 0.55:
+				return 1
+			return 0
+		_:
+			return 0

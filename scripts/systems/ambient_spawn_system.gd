@@ -1,0 +1,153 @@
+class_name AmbientSpawnSystem
+extends Node
+## Maintains light roaming enemies per zone while exploring.
+## Clears ambient when a beacon wave prepare starts so wave clear stays clean.
+
+const SWEEPER_SCENE := preload("res://scenes/run/enemies/sweeper.tscn")
+const CUTTER_SCENE := preload("res://scenes/run/enemies/cutter.tscn")
+const LEECH_SCENE := preload("res://scenes/run/enemies/leech.tscn")
+
+const REFILL_INTERVAL := 3.5
+const MIN_SPAWN_DIST := 420.0
+const MAX_SPAWN_DIST := 780.0
+const ZONE_CENTERS := {
+	"a": Vector2(-1200, -1200),
+	"b": Vector2(1200, -1200),
+	"c": Vector2(-1200, 1200),
+	"d": Vector2(1200, 1200),
+}
+
+var _refill_cd: float = 1.0
+var _rng := RandomNumberGenerator.new()
+var _was_wave_hot: bool = false
+
+
+func _ready() -> void:
+	add_to_group("ambient_spawn_system")
+	_rng.randomize()
+
+
+func _process(delta: float) -> void:
+	if RunState.run_over or RunState.build_mode:
+		return
+	var wave_hot := _wave_is_hot()
+	if wave_hot and not _was_wave_hot:
+		clear_ambient()
+	_was_wave_hot = wave_hot
+	if wave_hot:
+		return
+	_refill_cd -= delta
+	if _refill_cd > 0.0:
+		return
+	_refill_cd = REFILL_INTERVAL
+	_refill_all_zones()
+
+
+func clear_ambient() -> void:
+	for n in get_tree().get_nodes_in_group("ambient_enemies"):
+		if is_instance_valid(n):
+			n.queue_free()
+
+
+func _wave_is_hot() -> bool:
+	var wave := get_tree().get_first_node_in_group("wave_system") as WaveSystem
+	if wave == null or wave.logic == null:
+		return false
+	var st: WaveLogic.State = wave.logic.state
+	return st == WaveLogic.State.PREPARE or st == WaveLogic.State.COMBAT
+
+
+func _refill_all_zones() -> void:
+	var global_n := _count_ambient()
+	if global_n >= AmbientSpawnLogic.GLOBAL_CAP:
+		return
+	for zid in ["a", "b", "c", "d"]:
+		var in_z := _count_ambient_in_zone(zid)
+		var need := AmbientSpawnLogic.needed_in_zone(zid, in_z, global_n)
+		if need <= 0:
+			continue
+		# Spawn at most 1 per zone per tick to avoid pop storms
+		if _spawn_one(zid):
+			global_n += 1
+		if global_n >= AmbientSpawnLogic.GLOBAL_CAP:
+			return
+
+
+func _count_ambient() -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("ambient_enemies"):
+		if is_instance_valid(e):
+			n += 1
+	return n
+
+
+func _count_ambient_in_zone(zone_id: String) -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("ambient_enemies"):
+		if not is_instance_valid(e):
+			continue
+		var node := e as Node2D
+		if node == null:
+			continue
+		if AmbientSpawnLogic.zone_at(node.global_position) == zone_id:
+			n += 1
+	return n
+
+
+func _spawn_one(zone_id: String) -> bool:
+	var parent := get_tree().current_scene
+	if parent == null:
+		parent = get_parent().get_parent()
+	if parent == null:
+		return false
+	var machine := get_tree().get_first_node_in_group("machine") as Node2D
+	var pos := _pick_spawn_pos(zone_id, machine)
+	var kind := AmbientSpawnLogic.pick_kind(zone_id, _rng)
+	var scene: PackedScene = SWEEPER_SCENE
+	var prefer_legs := false
+	var hp := Balance.SWEEPER_HP * 0.85
+	var spd := Balance.SWEEPER_SPEED * 0.9
+	var dmg := Balance.SWEEPER_DAMAGE * 0.85
+	var interval := Balance.SWEEPER_ATTACK_INTERVAL
+	if kind == 1:
+		scene = CUTTER_SCENE
+		prefer_legs = true
+		hp = Balance.CUTTER_HP * 0.85
+		spd = Balance.CUTTER_SPEED * 0.9
+		dmg = Balance.CUTTER_DAMAGE * 0.85
+		interval = Balance.CUTTER_ATTACK_INTERVAL
+	elif kind == 2:
+		scene = LEECH_SCENE
+		hp = Balance.LEECH_HP * 0.85
+		spd = Balance.LEECH_SPEED * 0.9
+		dmg = Balance.LEECH_DAMAGE
+		interval = Balance.LEECH_ATTACK_INTERVAL
+	var e: EnemyBase = scene.instantiate() as EnemyBase
+	if e == null:
+		return false
+	e.setup(hp, spd, dmg, interval, prefer_legs)
+	e.is_ambient = true
+	parent.add_child(e)
+	e.global_position = pos
+	e.mark_ambient()
+	return true
+
+
+func _pick_spawn_pos(zone_id: String, machine: Node2D) -> Vector2:
+	var center: Vector2 = ZONE_CENTERS.get(zone_id, Vector2.ZERO)
+	for _try in 12:
+		var ang := _rng.randf() * TAU
+		var dist := _rng.randf_range(180.0, 520.0)
+		var pos := center + Vector2(cos(ang), sin(ang)) * dist
+		# Keep inside map roughly
+		pos.x = clampf(pos.x, -2400.0, 2400.0)
+		pos.y = clampf(pos.y, -2400.0, 2400.0)
+		if machine == null:
+			return pos
+		var d := pos.distance_to(machine.global_position)
+		if d >= MIN_SPAWN_DIST and d <= MAX_SPAWN_DIST + 400.0:
+			return pos
+		# If machine is far from this zone, spawn near zone center regardless
+		if machine.global_position.distance_to(center) > 900.0:
+			return pos
+	return center + Vector2(_rng.randf_range(-200, 200), _rng.randf_range(-200, 200))

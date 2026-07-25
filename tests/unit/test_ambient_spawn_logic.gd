@@ -1,0 +1,22 @@
+extends GutTest
+
+
+func test_zone_at_quadrants() -> void:
+	assert_eq(AmbientSpawnLogic.zone_at(Vector2(-100, -100)), "a")
+	assert_eq(AmbientSpawnLogic.zone_at(Vector2(100, -100)), "b")
+	assert_eq(AmbientSpawnLogic.zone_at(Vector2(-100, 100)), "c")
+	assert_eq(AmbientSpawnLogic.zone_at(Vector2(100, 100)), "d")
+
+
+func test_needed_respects_zone_and_global_cap() -> void:
+	assert_eq(AmbientSpawnLogic.needed_in_zone("a", 0, 0), 2)
+	assert_eq(AmbientSpawnLogic.needed_in_zone("a", 2, 0), 0)
+	assert_eq(AmbientSpawnLogic.needed_in_zone("c", 0, AmbientSpawnLogic.GLOBAL_CAP), 0)
+	assert_eq(AmbientSpawnLogic.needed_in_zone("c", 0, AmbientSpawnLogic.GLOBAL_CAP - 1), 1)
+
+
+func test_pick_kind_a_always_sweeper() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	for i in 20:
+		assert_eq(AmbientSpawnLogic.pick_kind("a", rng), 0)

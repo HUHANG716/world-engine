@@ -11,6 +11,8 @@ var damage: float = 8.0
 var attack_interval: float = 1.0
 var prefer_legs: bool = false
 var attack_range: float = 20.0
+## Wild map enemies (not beacon-wave); cleared on wave prepare.
+var is_ambient: bool = false
 
 var _attack_cd: float = 0.0
 var _target_cell: Vector2i = Vector2i(999, 999)
@@ -25,8 +27,16 @@ func setup(p_hp: float, p_speed: float, p_damage: float, p_interval: float, p_pr
 	prefer_legs = p_prefer_legs
 
 
+func mark_ambient() -> void:
+	is_ambient = true
+	if not is_in_group("ambient_enemies"):
+		add_to_group("ambient_enemies")
+
+
 func _ready() -> void:
 	add_to_group("enemies")
+	if is_ambient and not is_in_group("ambient_enemies"):
+		add_to_group("ambient_enemies")
 	collision_layer = 4
 	collision_mask = 0
 	_apply_emoji_visual()
@@ -49,6 +59,8 @@ func take_damage(amount: float) -> void:
 		var tw := create_tween()
 		tw.tween_property(_emoji_label, "modulate", Color.WHITE, 0.12)
 	if hp <= 0.0:
+		if is_ambient:
+			RunState.add_metal(1)
 		queue_free()
 
 

@@ -59,6 +59,7 @@ func _process(delta: float) -> void:
 	_tick_second_pulse(delta)
 	_update_banner()
 	if _prev_state != WaveLogic.State.PREPARE and logic.state == WaveLogic.State.PREPARE:
+		_clear_ambient_enemies()
 		_flash_prepare_alert()
 	if _prev_state != WaveLogic.State.COMBAT and logic.state == WaveLogic.State.COMBAT:
 		if beacon_sys:
@@ -71,8 +72,7 @@ func _process(delta: float) -> void:
 		if _second_pulse_left > 0.0:
 			pass
 		else:
-			var enemies := get_tree().get_nodes_in_group("enemies")
-			if enemies.is_empty():
+			if _wave_enemies_cleared():
 				logic.notify_enemies_cleared()
 				_on_wave_cleared(beacon_sys)
 	elif logic.state == WaveLogic.State.DONE and beacon_sys != null and not beacon_sys.pending_reward:
@@ -99,6 +99,26 @@ func _active_prepare_time() -> float:
 
 func _beacon_system() -> BeaconSystem:
 	return get_tree().get_first_node_in_group("beacon_system") as BeaconSystem
+
+
+func _clear_ambient_enemies() -> void:
+	var amb := get_tree().get_first_node_in_group("ambient_spawn_system")
+	if amb != null and amb.has_method("clear_ambient"):
+		amb.clear_ambient()
+	else:
+		for n in get_tree().get_nodes_in_group("ambient_enemies"):
+			if is_instance_valid(n):
+				n.queue_free()
+
+
+func _wave_enemies_cleared() -> bool:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e):
+			continue
+		if e.get("is_ambient") == true:
+			continue
+		return false
+	return true
 
 
 func _on_wave_cleared(beacon_sys: BeaconSystem) -> void:
