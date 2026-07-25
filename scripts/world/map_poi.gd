@@ -8,6 +8,8 @@ const CUTTER := preload("res://scenes/run/enemies/cutter.tscn")
 const SPIT := preload("res://scenes/run/enemies/spitfire.tscn")
 const BRUTE := preload("res://scenes/run/enemies/brute.tscn")
 const LEECH := preload("res://scenes/run/enemies/leech.tscn")
+const SILENCER_SCENE := preload("res://scenes/run/enemies/silencer.tscn")
+const CALLER_SCENE := preload("res://scenes/run/enemies/caller.tscn")
 
 @export var poi_type: String = "rich_mine"
 @export var zone_id: String = "a"
@@ -228,8 +230,12 @@ func _begin_outpost() -> bool:
 	_outpost_spawned = true
 	_pending_kind = "outpost"
 	_spawn_delay = 0.85
+	# Elite lead on elite_cache always; zone a non-elite outpost is light-only.
+	var has_elite_pack := poi_type == "elite_cache" or zone_id != "a"
 	if poi_type == "elite_cache":
-		_toast("📦 精英缓存启动防护！", Color(1.0, 0.75, 0.3))
+		_toast("📦 精英缓存启动防护！兴趣点 · 精英护卫", Color(1.0, 0.75, 0.3))
+	elif has_elite_pack:
+		_toast("🏚️ 废弃站警戒！兴趣点 · 精英护卫", Color(1.0, 0.55, 0.35))
 	else:
 		_toast("🏚️ 废弃站警戒！敌人正在集结…", Color(1.0, 0.55, 0.35))
 	return true
@@ -271,20 +277,41 @@ func _spawn_outpost_guards(machine: Machine) -> void:
 		return
 	var zmult := _zone_mult()
 	var elite := poi_type == "elite_cache"
-	var jobs: Array = [
-		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.2 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
-		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.2 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
-		{"scene": CUTTER, "hp": Balance.CUTTER_HP * 1.15 * zmult, "spd": Balance.CUTTER_SPEED, "dmg": Balance.CUTTER_DAMAGE * zmult, "iv": Balance.CUTTER_ATTACK_INTERVAL, "legs": true},
-		{"scene": SPIT, "hp": Balance.SPITFIRE_HP * 1.1 * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false},
-		{"scene": SPIT, "hp": Balance.SPITFIRE_HP * 1.1 * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false},
-		{"scene": BRUTE if zone_id in ["c", "d"] or elite else LEECH, "hp": (Balance.BRUTE_HP if zone_id in ["c", "d"] or elite else Balance.LEECH_HP) * zmult, "spd": (Balance.BRUTE_SPEED if zone_id in ["c", "d"] or elite else Balance.LEECH_SPEED), "dmg": (Balance.BRUTE_DAMAGE if zone_id in ["c", "d"] or elite else Balance.LEECH_DAMAGE) * zmult, "iv": 1.2, "legs": false},
-	]
-	if elite:
-		jobs.append({"scene": BRUTE, "hp": Balance.BRUTE_HP * 1.2 * zmult, "spd": Balance.BRUTE_SPEED, "dmg": Balance.BRUTE_DAMAGE * 1.1 * zmult, "iv": 1.25, "legs": false})
-		jobs.append({"scene": SPIT, "hp": Balance.SPITFIRE_HP * 1.25 * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * 1.15 * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL * 0.9, "legs": false})
-	# Mid-repair: extra sweeper
-	if AmbientSpawnLogic.escalation(RunState.repair) >= 0.5:
-		jobs.append({"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.3 * zmult, "spd": Balance.SWEEPER_SPEED * 1.05, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 0.95, "legs": false})
+	var jobs: Array = []
+	# Zone A non-elite outpost: light pack without special (tutorial safety).
+	if zone_id == "a" and not elite:
+		jobs.append({"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.15 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false})
+		jobs.append({"scene": SPIT, "hp": Balance.SPITFIRE_HP * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false})
+		for i in jobs.size():
+			_spawn_guard(parent, machine, jobs[i], i, jobs.size())
+		return
+	# Lead elite by zone: silencer on b outposts; caller on c/d and all elite_cache.
+	if zone_id in ["c", "d"] or elite:
+		jobs.append({
+			"scene": CALLER_SCENE,
+			"hp": Balance.CALLER_HP * 1.1 * zmult,
+			"spd": Balance.CALLER_SPEED,
+			"dmg": Balance.CALLER_DAMAGE * zmult,
+			"iv": Balance.CALLER_ATTACK_INTERVAL,
+			"legs": false,
+		})
+	else:
+		# Zone b (and any other non-c/d non-elite outpost): silencer teach pack.
+		jobs.append({
+			"scene": SILENCER_SCENE,
+			"hp": Balance.SILENCER_HP * zmult,
+			"spd": Balance.SILENCER_SPEED,
+			"dmg": Balance.SILENCER_DAMAGE * zmult,
+			"iv": Balance.SILENCER_ATTACK_INTERVAL,
+			"legs": false,
+		})
+	# 2–4 guards (not 8+ trash)
+	jobs.append({"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.15 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false})
+	jobs.append({"scene": SPIT, "hp": Balance.SPITFIRE_HP * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false})
+	if elite or zone_id in ["c", "d"]:
+		jobs.append({"scene": CUTTER, "hp": Balance.CUTTER_HP * zmult, "spd": Balance.CUTTER_SPEED, "dmg": Balance.CUTTER_DAMAGE * zmult, "iv": Balance.CUTTER_ATTACK_INTERVAL, "legs": true})
+	if elite and AmbientSpawnLogic.escalation(RunState.repair) >= 0.5:
+		jobs.append({"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.2 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false})
 	for i in jobs.size():
 		_spawn_guard(parent, machine, jobs[i], i, jobs.size())
 
