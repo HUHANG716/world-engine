@@ -125,31 +125,47 @@ func apply_damage_to_cell(cell: Vector2i, amount: float) -> void:
 		return
 	amount *= RunBuffs.damage_taken_mult()
 	var view: ModuleView = modules[cell]
+	var world := global_position
+	if has_method("get_world_position_of_cell"):
+		world = get_world_position_of_cell(cell)
+	var hud: Node = null
+	if is_inside_tree() and get_tree():
+		hud = get_tree().get_first_node_in_group("hud")
 	if view.def.is_core:
 		var before_shield := RunBuffs.core_shield
 		amount = RunBuffs.absorb_core_damage(amount)
 		if before_shield > 0.0 and RunBuffs.core_shield < before_shield and amount <= 0.0:
-			var hud_s := get_tree().get_first_node_in_group("hud")
-			if hud_s and hud_s.has_method("show_toast"):
-				hud_s.show_toast("🛡️ 护盾吸收伤害  剩余 %.0f" % RunBuffs.core_shield, Color(0.6, 0.85, 1.0), 0.9)
+			if hud and hud.has_method("show_toast"):
+				hud.show_toast("🛡️ 护盾吸收  剩余 %.0f" % RunBuffs.core_shield, Color(0.6, 0.85, 1.0), 0.9)
+			if hud and hud.has_method("spawn_float"):
+				hud.spawn_float(world, "盾", Color(0.5, 0.85, 1.0), 14)
+			return
 		if RunState.core_hp - amount <= 0.0 and RunBuffs.try_last_stand():
 			RunState.core_hp = 25.0
 			RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
 			view.hp = RunState.core_hp
 			view.refresh_damage_visual()
-			var hud := get_tree().get_first_node_in_group("hud")
 			if hud and hud.has_method("flash_last_stand"):
 				hud.flash_last_stand()
 			return
-		RunState.core_hp = maxf(0.0, RunState.core_hp - amount)
-		RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
-		view.hp = RunState.core_hp
-		view.refresh_damage_visual()
+		if amount > 0.0:
+			RunState.core_hp = maxf(0.0, RunState.core_hp - amount)
+			RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
+			view.hp = RunState.core_hp
+			view.refresh_damage_visual()
+			if hud and hud.has_method("spawn_float") and amount >= 2.0:
+				hud.spawn_float(world, "-%.0f" % amount, Color(1.0, 0.35, 0.3), 16)
+			if hud and hud.has_method("shake") and amount >= 5.0:
+				hud.shake(3.0 + amount * 0.12, 0.14)
+			if hud and hud.has_method("hit_pulse") and amount >= 8.0:
+				hud.hit_pulse(0.12)
 		if RunState.core_hp <= 0.0:
 			RunState.end_run(false)
 		return
 	view.hp -= amount
 	view.refresh_damage_visual()
+	if hud and hud.has_method("spawn_float") and amount >= 3.0:
+		hud.spawn_float(world, "-%.0f" % amount, Color(1.0, 0.55, 0.35), 13)
 	if view.hp <= 0.0:
 		_destroy_cell(cell)
 
@@ -165,6 +181,14 @@ func _destroy_cell(cell: Vector2i) -> void:
 		RunState.energy_cap = maxf(Balance.START_ENERGY_CAP, RunState.energy_cap - view.def.energy_cap_bonus)
 		RunState.energy = minf(RunState.energy, RunState.energy_cap)
 		RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
+	var hud: Node = null
+	if is_inside_tree() and get_tree():
+		hud = get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_method("show_toast"):
+		var nm: String = view.def.display_name if view.def and view.def.display_name != "" else str(id)
+		hud.show_toast("💥 模块损毁：%s" % nm, Color(1.0, 0.5, 0.35), 1.2)
+	if hud and hud.has_method("shake"):
+		hud.shake(7.0, 0.22)
 	view.queue_free()
 	module_removed.emit(cell)
 

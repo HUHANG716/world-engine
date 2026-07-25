@@ -64,10 +64,22 @@ func take_damage(amount: float) -> void:
 	if is_ambient:
 		_aggro = true
 	if _emoji_label:
-		_emoji_label.modulate = Color(1.0, 0.5, 0.5, 1.0)
+		_emoji_label.modulate = Color(1.0, 0.45, 0.4, 1.0)
+		_emoji_label.scale = Vector2(1.25, 1.25)
 		var tw := create_tween()
-		tw.tween_property(_emoji_label, "modulate", Color.WHITE, 0.12)
+		tw.set_parallel(true)
+		tw.tween_property(_emoji_label, "modulate", Color.WHITE, 0.14)
+		tw.tween_property(_emoji_label, "scale", Vector2.ONE, 0.14)
+	var hud: Node = null
+	if is_inside_tree():
+		var tree := get_tree()
+		if tree:
+			hud = tree.get_first_node_in_group("hud")
+	if hud and hud.has_method("spawn_float") and amount >= 4.0:
+		hud.spawn_float(global_position + Vector2(0, -18), "%.0f" % amount, Color(1.0, 0.9, 0.4), 14)
 	if hp <= 0.0:
+		if hud and hud.has_method("spawn_float"):
+			hud.spawn_float(global_position, "×", Color(1.0, 0.5, 0.2), 18)
 		if is_ambient:
 			RunState.add_metal(1)
 		queue_free()

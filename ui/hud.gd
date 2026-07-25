@@ -8,8 +8,15 @@ extends CanvasLayer
 var _flash_tween: Tween
 var _toast: Label
 var _toast_tween: Tween
+var _status_label: Label
 var _prev_core_hp: float = -1.0
+var _prev_energy: float = -1.0
 var _core_crit_warned: bool = false
+var _energy_crit_warned: bool = false
+var _shake_time: float = 0.0
+var _shake_amp: float = 0.0
+var _cam_base: Vector2 = Vector2.ZERO
+var _hit_pulse: float = 0.0
 
 
 func _ready() -> void:
@@ -20,7 +27,9 @@ func _ready() -> void:
 		flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		flash_rect.modulate.a = 0.0
 	_ensure_toast()
+	_ensure_status()
 	_prev_core_hp = RunState.core_hp
+	_prev_energy = RunState.energy
 	_update_all()
 
 
@@ -36,13 +45,27 @@ func _ensure_toast() -> void:
 	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_toast.offset_top = -120.0
 	_toast.offset_bottom = -60.0
-	_toast.offset_left = -280.0
-	_toast.offset_right = 280.0
+	_toast.offset_left = -300.0
+	_toast.offset_right = 300.0
 	_toast.modulate.a = 0.0
 	add_child(_toast)
 
 
-## Short center-bottom feedback. Safe from any system via group "hud".
+func _ensure_status() -> void:
+	if _status_label != null and is_instance_valid(_status_label):
+		return
+	var vbox := $Margin/VBox
+	_status_label = Label.new()
+	_status_label.name = "StatusStrip"
+	_status_label.add_theme_font_size_override("font_size", 13)
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.custom_minimum_size = Vector2(380, 0)
+	# Insert after stats
+	vbox.add_child(_status_label)
+	vbox.move_child(_status_label, stats_label.get_index() + 1)
+
+
+## Short center-bottom feedback.
 func show_toast(text: String, color: Color = Color(1, 1, 1, 1), hold: float = 1.4) -> void:
 	_ensure_toast()
 	if _toast_tween and _toast_tween.is_valid():
@@ -56,8 +79,28 @@ func show_toast(text: String, color: Color = Color(1, 1, 1, 1), hold: float = 1.
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.35)
 
 
-func _process(_delta: float) -> void:
+func shake(amplitude: float = 5.0, duration: float = 0.18) -> void:
+	_shake_amp = maxf(_shake_amp, amplitude)
+	_shake_time = maxf(_shake_time, duration)
+
+
+func hit_pulse(strength: float = 0.2) -> void:
+	_hit_pulse = maxf(_hit_pulse, strength)
+	_flash_screen(Color(1.0, 0.2, 0.15, 1.0), 0.18 + strength * 0.25, 0.12)
+
+
+func spawn_float(world_pos: Vector2, text: String, color: Color = Color.WHITE, font_size: int = 16) -> void:
+	var parent := get_tree().current_scene
+	if parent == null:
+		return
+	FloatText.spawn(parent, world_pos + Vector2(randf_range(-8, 8), randf_range(-6, 0)), text, color, font_size)
+
+
+func _process(delta: float) -> void:
 	_update_all()
+	_tick_shake(delta)
+	if _hit_pulse > 0.0:
+		_hit_pulse = maxf(0.0, _hit_pulse - delta * 2.5)
 
 
 func set_wave_banner(text: String) -> void:
@@ -67,10 +110,12 @@ func set_wave_banner(text: String) -> void:
 
 func flash_wave_alert() -> void:
 	_flash_screen(Color(1.0, 0.15, 0.1, 1.0), 0.55, 0.45)
+	shake(8.0, 0.28)
 
 
 func flash_last_stand() -> void:
 	_flash_screen(Color(0.3, 0.85, 1.0, 1.0), 0.5, 0.55)
+	shake(10.0, 0.35)
 	show_toast("💙 绝地护核！核心稳住 25", Color(0.5, 0.9, 1.0), 2.0)
 
 
@@ -86,9 +131,39 @@ func _flash_screen(color: Color, peak_a: float, fade: float) -> void:
 	_flash_tween.tween_property(flash_rect, "modulate:a", 0.0, fade)
 
 
+func _tick_shake(delta: float) -> void:
+	var machine := _machine()
+	if machine == null:
+		return
+	var cam := machine.get_node_or_null("Camera2D") as Camera2D
+	if cam == null:
+		return
+	if _shake_time > 0.0:
+		_shake_time -= delta
+		var t := _shake_time
+		var a := _shake_amp * clampf(t / 0.18, 0.0, 1.0)
+		cam.offset = Vector2(randf_range(-a, a), randf_range(-a, a))
+		if _shake_time <= 0.0:
+			cam.offset = Vector2.ZERO
+			_shake_amp = 0.0
+	elif cam.offset != Vector2.ZERO and _shake_time <= 0.0:
+		cam.offset = Vector2.ZERO
+
+
 func _update_all() -> void:
 	_update_stats()
+	_update_status_strip()
 	_update_objective()
+	_check_state_warnings()
+
+
+func _bar(ratio: float, width: int = 10) -> String:
+	var r := clampf(ratio, 0.0, 1.0)
+	var filled := int(round(r * float(width)))
+	var s := ""
+	for i in width:
+		s += "█" if i < filled else "░"
+	return s
 
 
 func _update_stats() -> void:
@@ -99,69 +174,118 @@ func _update_stats() -> void:
 	var produce := 0.0
 	var consume := 0.0
 	var modules_n := 0
-	var purifiers := 0
+	var purifiers := 0.0
 	var scrap_arms := 0
 	var turrets := 0
 	if machine:
 		legs = machine.leg_count()
-		produce = machine.sum_energy_produce()
+		produce = machine.sum_energy_produce() * RunBuffs.energy_prod_mult()
 		consume = machine.sum_energy_consume()
 		modules_n = machine.modules.size()
-		purifiers = machine.grid.count_id(&"purifier")
+		purifiers = _purifier_weight(machine)
 		scrap_arms = machine.grid.count_id(&"scrap_arm")
-		turrets = machine.grid.count_id(&"gun_turret")
+		for cell in machine.modules.keys():
+			var v: ModuleView = machine.modules[cell]
+			if v.def and v.def.is_turret:
+				turrets += 1
 	var net := produce - consume
 	var net_sign := "+" if net >= 0.0 else ""
 	var sprinting := false
 	if machine and "is_sprinting" in machine:
 		sprinting = machine.is_sprinting
-	var walk_spd := Balance.move_speed(legs, false)
-	var sprint_spd := Balance.move_speed(legs, true)
-	var spd := Balance.move_speed(legs, sprinting)
-	var harvest := Balance.HARVEST_RATE
+	var spd := Balance.move_speed(legs, sprinting) * RunBuffs.move_mult() * MetaProgress.move_mult()
+	var harvest := Balance.HARVEST_RATE * RunBuffs.harvest_mult()
 	if scrap_arms > 0:
 		harvest *= Balance.SCRAP_ARM_MULTIPLIER
+	var throttle := 1.0
+	var ert := get_tree().get_first_node_in_group("energy_runtime") as EnergyRuntime
+	if ert:
+		throttle = ert.get_throttle()
 	var repair_rate := 0.0
-	if purifiers > 0:
-		var throttle := 1.0
-		var ert := get_tree().get_first_node_in_group("energy_runtime") as EnergyRuntime
-		if ert:
-			throttle = ert.get_throttle()
-		repair_rate = Balance.REPAIR_RATE * float(purifiers) * throttle
-	var sprint_line := "💨 冲刺 关  (Shift，启动需≥%.0f电，耗%.0f/秒)" % [
-		Balance.SPRINT_START_ENERGY,
-		Balance.SPRINT_ENERGY_PER_SEC,
-	]
-	if sprinting:
-		sprint_line = "💨 冲刺 开  耗电 %.0f/秒  移速×%.2f" % [Balance.SPRINT_ENERGY_PER_SEC, Balance.SPRINT_MULT]
-	var core_line := "🌍 核心 %.0f / %.0f" % [RunState.core_hp, RunState.core_hp_max]
-	if RunState.core_hp_max > 0.0 and RunState.core_hp / RunState.core_hp_max <= 0.3:
-		core_line = "⚠️ 核心危急 %.0f / %.0f" % [RunState.core_hp, RunState.core_hp_max]
-	var energy_line := "⚡ 能源 %.0f / %.0f" % [RunState.energy, RunState.energy_cap]
-	if RunState.energy_cap > 0.0 and RunState.energy / RunState.energy_cap <= 0.2:
-		energy_line = "⚡ 能源不足 %.0f / %.0f" % [RunState.energy, RunState.energy_cap]
+	if purifiers > 0.0:
+		repair_rate = Balance.REPAIR_RATE * purifiers * throttle * RunBuffs.repair_mult()
+
+	var energy_r := 0.0 if RunState.energy_cap <= 0.0 else RunState.energy / RunState.energy_cap
+	var core_r := 0.0 if RunState.core_hp_max <= 0.0 else RunState.core_hp / RunState.core_hp_max
+	var repair_r := clampf(RunState.repair / 100.0, 0.0, 1.0)
+
+	var energy_line := "⚡ %s %.0f/%.0f" % [_bar(energy_r), RunState.energy, RunState.energy_cap]
+	if energy_r <= 0.2:
+		energy_line = "⚡不足 %s %.0f/%.0f" % [_bar(energy_r), RunState.energy, RunState.energy_cap]
+	var core_line := "🌍 %s %.0f/%.0f" % [_bar(core_r), RunState.core_hp, RunState.core_hp_max]
+	if core_r <= 0.3:
+		core_line = "⚠️核心 %s %.0f/%.0f" % [_bar(core_r), RunState.core_hp, RunState.core_hp_max]
+	if RunBuffs.core_shield > 0.0:
+		core_line += "  🛡%.0f" % RunBuffs.core_shield
+
 	var lines: PackedStringArray = [
 		"🔩 金属 %d" % RunState.metal,
 		energy_line,
-		"   产 %.1f  耗 %.1f  净 %s%.1f/秒" % [produce, consume, net_sign, net],
+		"   产%.1f 耗%.1f 净%s%.1f/s  节流%.0f%%" % [produce, consume, net_sign, net, throttle * 100.0],
 		core_line,
+		"🌱 修复 %s %.0f%%  →%.0f%%波次" % [
+			_bar(repair_r), RunState.repair, Balance.WAVE_REPAIR_THRESHOLD
+		],
 		_beacon_progress_line(),
 	]
-	_check_core_crit_toast()
 	var dir_line := _beacon_direction_line(machine)
 	if dir_line != "":
 		lines.append(dir_line)
-	lines.append_array(PackedStringArray([
-		"   修复速度 %.1f%%/秒  净化器 %d  · 阈值 %.0f%%" % [
-			repair_rate, purifiers, Balance.WAVE_REPAIR_THRESHOLD
-		],
-		"🏃 当前移速 %.0f  · 腿 %d" % [spd, legs],
-		"   步行 %.0f / 冲刺 %.0f" % [walk_spd, sprint_spd],
-		sprint_line,
-		"🦾 采集 %.1f 金属/秒  拆解臂 %d" % [harvest, scrap_arms],
-		"🔫 机枪塔 %d  ·  模块总数 %d" % [turrets, modules_n],
-	]))
+	lines.append("   修速 %.1f%%/s · 净化权 %.1f · 炮 %d · 模 %d" % [
+		repair_rate, purifiers, turrets, modules_n
+	])
+	var sprint_txt := "冲刺开" if sprinting else "冲刺关"
+	lines.append("🏃 移速 %.0f · 腿 %d · %s · 采 %.1f/s" % [spd, legs, sprint_txt, harvest])
 	stats_label.text = "\n".join(lines)
+
+
+func _purifier_weight(machine: Machine) -> float:
+	return RepairSystem.purifier_weight(machine)
+
+
+func _update_status_strip() -> void:
+	_ensure_status()
+	if _status_label == null:
+		return
+	var parts: PackedStringArray = []
+	var esc := AmbientSpawnLogic.escalation(RunState.repair)
+	if esc >= 0.01:
+		parts.append("🔥压力 %.0f%%" % (esc * 100.0))
+	var zone := "?"
+	var mstat := _machine()
+	if mstat:
+		zone = AmbientSpawnLogic.zone_at(mstat.global_position)
+	parts.append("区 %s" % zone.to_upper())
+	if RunBuffs.last_stand_ready:
+		parts.append("💙绝地就绪")
+	if RunBuffs.core_shield > 0.0:
+		parts.append("🛡%.0f" % RunBuffs.core_shield)
+	# Buff icons (up to 6)
+	var buff_bits: PackedStringArray = []
+	for id in RunBuffs.owned_ids:
+		var def := RunBuffs.get_def(id)
+		if def:
+			buff_bits.append(def.emoji if def.emoji != "" else "✨")
+		else:
+			buff_bits.append("✨")
+		if buff_bits.size() >= 8:
+			break
+	if buff_bits.size() > 0:
+		parts.append("Buff " + "".join(buff_bits))
+	else:
+		parts.append("Buff —")
+	var mults: PackedStringArray = []
+	if absf(RunBuffs.turret_damage_mult() - 1.0) > 0.01:
+		mults.append("伤×%.2f" % RunBuffs.turret_damage_mult())
+	if absf(RunBuffs.turret_range_mult() - 1.0) > 0.01:
+		mults.append("程×%.2f" % RunBuffs.turret_range_mult())
+	if absf(RunBuffs.repair_mult() - 1.0) > 0.01:
+		mults.append("修×%.2f" % RunBuffs.repair_mult())
+	if absf(RunBuffs.move_mult() - 1.0) > 0.01:
+		mults.append("速×%.2f" % RunBuffs.move_mult())
+	if mults.size() > 0:
+		parts.append(" · ".join(mults))
+	_status_label.text = "  |  ".join(parts)
 
 
 func _beacon_system() -> BeaconSystem:
@@ -174,7 +298,7 @@ func _beacon_system() -> BeaconSystem:
 func _beacon_progress_line() -> String:
 	var bs := _beacon_system()
 	if bs == null:
-		return "🌱 修复 %.0f%%  (阈值 %.0f%% 触发波次)" % [RunState.repair, Balance.WAVE_REPAIR_THRESHOLD]
+		return "🌱 信标 —"
 	var logic := bs.get_logic()
 	var done := logic.completed_count()
 	var total := logic.order.size()
@@ -184,11 +308,8 @@ func _beacon_progress_line() -> String:
 	var beacon := bs.get_active_beacon_node()
 	if beacon != null and beacon.display_name != "":
 		name_str = beacon.display_name
-	var diff := Balance.zone_diff(logic.active_id)
-	var stars := str(diff.get("label", ""))
-	return "🌱 信标 %d/%d · %s %.0f%%\n   难度 %s" % [
-		done, total, name_str, logic.get_active_repair(), stars
-	]
+	var stars := str(Balance.zone_diff(logic.active_id).get("label", ""))
+	return "🌱 信标 %d/%d · %s · %s" % [done, total, name_str, stars]
 
 
 func _beacon_direction_line(machine: Machine) -> String:
@@ -199,14 +320,13 @@ func _beacon_direction_line(machine: Machine) -> String:
 	if logic.all_done() or logic.active_id == "":
 		return ""
 	if machine == null:
-		return "🧭 信标方向 —"
+		return "🧭 —"
 	var target := bs.get_active_world_position()
 	var delta := target - machine.global_position
 	if delta.length_squared() < 4.0:
-		return "🧭 信标方向 · 已抵达"
+		return "🧭 已抵达信标"
 	var deg := rad_to_deg(delta.angle())
-	var arrow := _octant_arrow(deg)
-	return "🧭 信标方向 %s  %.0f°" % [arrow, deg]
+	return "🧭 %s  %.0f°  距%.0f" % [_octant_arrow(deg), deg, delta.length()]
 
 
 func _octant_arrow(degrees: float) -> String:
@@ -223,21 +343,34 @@ func _machine() -> Machine:
 	return tree.get_first_node_in_group("machine") as Machine
 
 
-func _check_core_crit_toast() -> void:
+func _check_state_warnings() -> void:
 	if RunState.run_over or RunState.core_hp_max <= 0.0:
 		return
 	var ratio := RunState.core_hp / RunState.core_hp_max
 	if ratio <= 0.3 and not _core_crit_warned:
 		_core_crit_warned = true
-		show_toast("⚠️ 核心危急！优先保核心", Color(1.0, 0.45, 0.3), 1.8)
+		show_toast("⚠️ 核心危急！", Color(1.0, 0.45, 0.3), 1.8)
+		shake(6.0, 0.22)
 	elif ratio > 0.4:
 		_core_crit_warned = false
-	# Core took a chunk of damage this frame-ish
+	if RunState.energy_cap > 0.0:
+		var er := RunState.energy / RunState.energy_cap
+		if er <= 0.15 and not _energy_crit_warned:
+			_energy_crit_warned = true
+			show_toast("⚡ 能源见底 · 炮塔将哑火", Color(1.0, 0.85, 0.3), 1.5)
+		elif er > 0.25:
+			_energy_crit_warned = false
 	if _prev_core_hp >= 0.0 and RunState.core_hp < _prev_core_hp - 0.5:
 		var lost := _prev_core_hp - RunState.core_hp
-		if lost >= 4.0:
-			show_toast("💥 核心 -%.0f" % lost, Color(1.0, 0.55, 0.4), 0.9)
+		if lost >= 3.0:
+			var m := _machine()
+			if m:
+				spawn_float(m.global_position + Vector2(0, -40), "-%.0f" % lost, Color(1.0, 0.4, 0.35), 18)
+			if lost >= 6.0:
+				shake(4.0 + lost * 0.15, 0.16)
+				hit_pulse(0.15)
 	_prev_core_hp = RunState.core_hp
+	_prev_energy = RunState.energy
 
 
 func _update_objective() -> void:
@@ -250,14 +383,15 @@ func _current_objective() -> String:
 	if RunState.run_over:
 		return ""
 	if RunState.metal + RunState.metal_spent <= Balance.START_METAL:
-		return "🎯 靠近棕色废墟采集金属"
+		return "🎯 采集金属 · 探索兴趣点 💰🏚️🚧"
 	if RunState.modules_built <= 0:
 		return "🎯 按 B 建造能源与净化器"
 	var bs := _beacon_system()
 	if bs and bs.get_logic().all_done():
 		return "🎯 全部信标已修复"
 	if RunState.repair <= 0.0:
-		return "🎯 到绿色信标旁启动修复"
+		return "🎯 到信标旁修复 · 也可去高危矿/废弃站"
 	if RunState.repair < Balance.WAVE_REPAIR_THRESHOLD:
-		return "🎯 修复至 %.0f%% 将触发清除波" % Balance.WAVE_REPAIR_THRESHOLD
-	return "🎯 抵御清除协议进攻"
+		var left := Balance.WAVE_REPAIR_THRESHOLD - RunState.repair
+		return "🎯 再修 %.0f%% 触发清除波 · 区域压力上升中" % left
+	return "🎯 抵御清除协议 · 注意远程射手"

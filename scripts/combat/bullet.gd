@@ -60,4 +60,7 @@ func _process(delta: float) -> void:
 func _hit() -> void:
 	if is_instance_valid(target) and target.has_method("take_damage"):
 		target.take_damage(damage)
+		# Tiny juice: flash emoji
+		if _emoji:
+			_emoji.scale = Vector2(1.6, 1.6)
 	queue_free()
