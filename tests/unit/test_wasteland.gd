@@ -27,12 +27,12 @@ func test_wrecks_not_on_origin() -> void:
 		assert_gt(w.global_position.length(), 50.0)
 
 
-func test_run_includes_wasteland_before_machine() -> void:
+func test_run_includes_world_map_before_machine() -> void:
 	var run: Node = preload("res://scenes/run/run.tscn").instantiate()
 	add_child_autofree(run)
 	await get_tree().process_frame
-	assert_true(run.has_node("Wasteland"))
+	assert_true(run.has_node("WorldMap"))
 	assert_true(run.has_node("Machine"))
-	var w_idx := run.get_node("Wasteland").get_index()
+	var w_idx := run.get_node("WorldMap").get_index()
 	var m_idx := run.get_node("Machine").get_index()
 	assert_lt(w_idx, m_idx)

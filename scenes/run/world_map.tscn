@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3 uid="uid://cworldmap000001"]
+
+[ext_resource type="Script" path="res://scripts/world/world_map.gd" id="1_wmap"]
+
+[node name="WorldMap" type="Node2D"]
+z_index = -1
+script = ExtResource("1_wmap")
