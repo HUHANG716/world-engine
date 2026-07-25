@@ -24,6 +24,7 @@ var _pulse_diff: Dictionary = {}
 
 const SWEEPER_SCENE := preload("res://scenes/run/enemies/sweeper.tscn")
 const CUTTER_SCENE := preload("res://scenes/run/enemies/cutter.tscn")
+const LEECH_SCENE := preload("res://scenes/run/enemies/leech.tscn")
 
 
 func _ready() -> void:
@@ -156,6 +157,7 @@ func _spawn_enemy_batch(power: float, diff: Dictionary, fraction: float) -> void
 	var cutter_n := int(round(float(WaveLogic.scaled_cutter_count(power)) * fraction))
 	if bool(diff.get("second_pulse", false)) and fraction < 0.9:
 		cutter_n = maxi(cutter_n, 1)
+	var leech_n := WaveLogic.leech_count(_active_zone_id(), power, fraction)
 	var hp_m := float(diff.get("hp", 1.0))
 	var dmg_m := float(diff.get("dmg", 1.0))
 	var spd_m := float(diff.get("spd", 1.0))
@@ -180,6 +182,18 @@ func _spawn_enemy_batch(power: float, diff: Dictionary, fraction: float) -> void
 			Balance.CUTTER_DAMAGE * dmg_m,
 			Balance.CUTTER_ATTACK_INTERVAL,
 			true
+		)
+		parent.add_child(e)
+		e.global_position = origin + SPAWN_OFFSETS[spawn_i % SPAWN_OFFSETS.size()]
+		spawn_i += 1
+	for i in leech_n:
+		var e: EnemyBase = LEECH_SCENE.instantiate()
+		e.setup(
+			Balance.LEECH_HP * hp_m,
+			Balance.LEECH_SPEED * spd_m,
+			Balance.LEECH_DAMAGE * dmg_m,
+			Balance.LEECH_ATTACK_INTERVAL,
+			false
 		)
 		parent.add_child(e)
 		e.global_position = origin + SPAWN_OFFSETS[spawn_i % SPAWN_OFFSETS.size()]

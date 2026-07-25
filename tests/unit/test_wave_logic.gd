@@ -83,3 +83,21 @@ func test_scaled_cutter_count() -> void:
 	assert_eq(WaveLogic.scaled_cutter_count(1.3), maxi(0, int(round(Balance.CUTTER_COUNT * 1.3))))
 	assert_eq(WaveLogic.scaled_cutter_count(1.5), maxi(1, int(round(Balance.CUTTER_COUNT * 1.5))))
 	assert_eq(WaveLogic.scaled_cutter_count(2.0), maxi(1, int(round(Balance.CUTTER_COUNT * 2.0))))
+
+
+func test_leech_count_by_zone() -> void:
+	assert_eq(WaveLogic.leech_count("a", 1.0), 0)
+	assert_eq(WaveLogic.leech_count("a", 2.7), 0)
+	# B: 0.5 * power, no floor of 1
+	assert_eq(WaveLogic.leech_count("b", 0.5, 1.0), maxi(0, int(round(0.5 * 0.5))))
+	assert_eq(WaveLogic.leech_count("b", 1.1, 1.0), maxi(0, int(round(0.5 * 1.1))))
+	# C full pulse floors at 1
+	assert_eq(WaveLogic.leech_count("c", 1.75, 1.0), maxi(1, int(round(1.2 * 1.75))))
+	assert_eq(WaveLogic.leech_count("c", 0.1, 1.0), 1)
+	# C second-pulse fraction can be 0
+	assert_eq(WaveLogic.leech_count("c", 0.1, 0.55), maxi(0, int(round(1.2 * 0.1 * 0.55))))
+	# D full pulse floors at 2; partial at 1
+	assert_eq(WaveLogic.leech_count("d", 2.7, 1.0), maxi(2, int(round(1.5 * 2.7))))
+	assert_eq(WaveLogic.leech_count("d", 0.1, 1.0), 2)
+	assert_eq(WaveLogic.leech_count("d", 2.7, 0.55), maxi(1, int(round(1.5 * 2.7 * 0.55))))
+	assert_eq(WaveLogic.leech_count("unknown", 1.0), 0)

@@ -20,6 +20,27 @@ static func scaled_cutter_count(power: float) -> int:
 	return n
 
 
+## Leech spawns by zone: A never; B sparse; C/D mid-late pressure. `fraction` scales second pulse.
+static func leech_count(zone_id: String, power: float, fraction: float = 1.0) -> int:
+	match zone_id:
+		"a":
+			return 0
+		"b":
+			return maxi(0, int(round(0.5 * power * fraction)))
+		"c":
+			var c := int(round(1.2 * power * fraction))
+			if fraction > 0.9:
+				return maxi(1, c)
+			return maxi(0, c)
+		"d":
+			var d := int(round(1.5 * power * fraction))
+			if fraction > 0.9:
+				return maxi(2, d)
+			return maxi(1, d)
+		_:
+			return 0
+
+
 func on_repair(repair: float, prepare_time: float = -1.0) -> void:
 	if state == State.IDLE and repair >= Balance.WAVE_REPAIR_THRESHOLD:
 		force_prepare(prepare_time)

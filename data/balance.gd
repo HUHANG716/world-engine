@@ -45,6 +45,11 @@ const CUTTER_HP := 60.0
 const CUTTER_SPEED := 55.0
 const CUTTER_DAMAGE := 14.0
 const CUTTER_ATTACK_INTERVAL := 1.2
+const LEECH_HP := 40.0
+const LEECH_SPEED := 65.0
+const LEECH_DAMAGE := 3.0
+const LEECH_ATTACK_INTERVAL := 1.0
+const LEECH_ENERGY_DRAIN_PER_SEC := 6.0
 
 # Per-beacon difficulty (count power, stat mults, prepare, hazard DPS to modules)
 # A easy tutorial → D finale spike

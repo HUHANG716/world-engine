@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3 uid="uid://cleech000000001"]
+
+[ext_resource type="Script" path="res://scripts/enemy/leech.gd" id="1_leech"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_le"]
+radius = 12.0
+
+[node name="Leech" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_leech")
+emoji = "🟣"
+
+[node name="Body" type="Polygon2D" parent="."]
+visible = false
+color = Color(0.55, 0.25, 0.85, 1)
+polygon = PackedVector2Array(-11, -9, 11, -9, 13, 9, -13, 9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_le")
