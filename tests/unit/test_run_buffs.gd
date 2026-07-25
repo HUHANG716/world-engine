@@ -31,3 +31,49 @@ func test_core_shield_absorbs() -> void:
 	rb.apply_effect({ "core_shield_flat": 40.0 })
 	assert_almost_eq(rb.absorb_core_damage(25.0), 0.0, 0.01)
 	assert_almost_eq(rb.absorb_core_damage(30.0), 15.0, 0.01)
+
+
+func test_turret_energy_mult() -> void:
+	var rb = _make()
+	rb.reset()
+	assert_almost_eq(rb.turret_energy_mult(), 1.0, 0.001)
+	rb.apply_effect({ "turret_energy_mult": 0.85 })
+	assert_almost_eq(rb.turret_energy_mult(), 0.85, 0.001)
+	rb.apply_effect({ "turret_energy_mult": 0.85 })
+	assert_almost_eq(rb.turret_energy_mult(), 0.85 * 0.85, 0.001)
+
+
+func test_harvest_range_mult() -> void:
+	var rb = _make()
+	rb.reset()
+	assert_almost_eq(rb.harvest_range_mult(), 1.0, 0.001)
+	rb.apply_effect({ "harvest_range_mult": 1.2 })
+	assert_almost_eq(rb.harvest_range_mult(), 1.2, 0.001)
+	rb.apply_effect({ "harvest_range_mult": 1.2 })
+	assert_almost_eq(rb.harvest_range_mult(), 1.44, 0.001)
+
+
+func test_last_stand_triggers_once() -> void:
+	var rb = _make()
+	rb.reset()
+	assert_false(rb.try_last_stand())
+	rb.apply_effect({ "last_stand": true, "id": &"last_stand", "max_takes": 1 })
+	assert_true(rb.last_stand_ready)
+	assert_true(rb.try_last_stand())
+	assert_false(rb.last_stand_ready)
+	assert_false(rb.try_last_stand())
+	# max_takes 1: cannot re-apply same id
+	assert_false(rb.apply_effect({ "last_stand": true, "id": &"last_stand", "max_takes": 1 }))
+	assert_false(rb.try_last_stand())
+
+
+func test_reset_clears_new_hooks() -> void:
+	var rb = _make()
+	rb.reset()
+	rb.apply_effect({ "turret_energy_mult": 0.85, "harvest_range_mult": 1.2, "last_stand": true })
+	rb.reset()
+	assert_almost_eq(rb.turret_energy_mult(), 1.0, 0.001)
+	assert_almost_eq(rb.harvest_range_mult(), 1.0, 0.001)
+	assert_false(rb.last_stand_ready)
+	assert_false(rb.try_last_stand())
+

@@ -8,11 +8,16 @@ const UPGRADE_DEFS: Array = [
 	{"id": "meta_sc_gain", "label": "废料获取 +10%"},
 ]
 
-const UNLOCK_DEFS: Array = [
-	{"id": "unlock_buff_kinetic", "label": "协议：动能回收", "cost": 8},
-	{"id": "unlock_buff_sentinel", "label": "协议：哨兵矩阵", "cost": 10},
-	{"id": "unlock_qol_wreck_ping", "label": "情报：废墟标记", "cost": 5},
-]
+## Chinese labels for MetaProgress.UNLOCK_COSTS keys (workshop iterates costs dynamically).
+const UNLOCK_LABELS := {
+	"unlock_buff_kinetic": "协议：动能回收",
+	"unlock_buff_sentinel": "协议：哨兵矩阵",
+	"unlock_buff_overclock": "协议：过载核心",
+	"unlock_buff_last_stand": "协议：绝地护核",
+	"unlock_qol_wreck_ping": "情报：废墟标记",
+	"unlock_module_scatter": "蓝图：散射炮",
+	"unlock_module_nano": "蓝图：纳米净化器",
+}
 
 var _sc_label: Label
 var _upgrade_buttons: Dictionary = {}  # id -> Button
@@ -94,13 +99,13 @@ func _build_ui() -> void:
 	tech_header.add_theme_font_size_override("font_size", 18)
 	vbox.add_child(tech_header)
 
-	for def in UNLOCK_DEFS:
+	for uid in MetaProgress.UNLOCK_COSTS.keys():
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 36)
-		var uid: String = def["id"]
-		btn.pressed.connect(_on_buy_unlock.bind(uid))
-		_unlock_buttons[uid] = btn
+		var id_str: String = str(uid)
+		btn.pressed.connect(_on_buy_unlock.bind(id_str))
+		_unlock_buttons[id_str] = btn
 		vbox.add_child(btn)
 
 	var spacer3 := Control.new()
@@ -132,15 +137,16 @@ func _refresh() -> void:
 			btn.text = "%s  [%d/%d]  下一级 %d SC" % [def["label"], lvl, mx, cost]
 			btn.disabled = MetaProgress.scrap_core < cost
 
-	for def in UNLOCK_DEFS:
-		var id: String = def["id"]
+	for uid in MetaProgress.UNLOCK_COSTS.keys():
+		var id: String = str(uid)
 		var btn: Button = _unlock_buttons[id]
-		var cost: int = int(def["cost"])
+		var cost: int = int(MetaProgress.UNLOCK_COSTS[id])
+		var label: String = str(UNLOCK_LABELS.get(id, id))
 		if MetaProgress.is_unlocked(StringName(id)):
-			btn.text = "%s  已解锁" % def["label"]
+			btn.text = "%s  已解锁" % label
 			btn.disabled = true
 		else:
-			btn.text = "%s  (%d SC)" % [def["label"], cost]
+			btn.text = "%s  (%d SC)" % [label, cost]
 			btn.disabled = MetaProgress.scrap_core < cost
 
 

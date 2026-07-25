@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"coolant_loop"
+rarity = 0
+display_name = "冷却回路"
+emoji = "❄️"
+description = "炮塔每发能耗 ×0.85"
+effect = {
+"turret_energy_mult": 0.85
+}

@@ -30,13 +30,14 @@ func _process(delta: float) -> void:
 
 func _nearest_wreck_in_range(from: Vector2) -> MetalWreck:
 	var best: MetalWreck = null
+	var harvest_range := Balance.HARVEST_RANGE * RunBuffs.harvest_range_mult()
 	var best_d := INF
 	for n in get_tree().get_nodes_in_group("metal_wrecks"):
 		var wreck := n as MetalWreck
 		if wreck == null or not is_instance_valid(wreck):
 			continue
 		var d := from.distance_to(wreck.global_position)
-		if d < Balance.HARVEST_RANGE and d < best_d:
+		if d < harvest_range and d < best_d:
 			best_d = d
 			best = wreck
 	return best

@@ -30,7 +30,7 @@ func _process(delta: float) -> void:
 		var target := _nearest_enemy(origin, view.def.turret_range, enemies)
 		if target == null:
 			continue
-		if not energy_rt.try_spend(view.def.turret_energy_per_shot):
+		if not energy_rt.try_spend(view.def.turret_energy_per_shot * RunBuffs.turret_energy_mult()):
 			continue
 		var dmg := view.def.turret_damage * RunBuffs.turret_damage_mult()
 		if view.def.id == &"scatter_turret":

@@ -127,6 +127,12 @@ func apply_damage_to_cell(cell: Vector2i, amount: float) -> void:
 	var view: ModuleView = modules[cell]
 	if view.def.is_core:
 		amount = RunBuffs.absorb_core_damage(amount)
+		if RunState.core_hp - amount <= 0.0 and RunBuffs.try_last_stand():
+			RunState.core_hp = 25.0
+			RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
+			view.hp = RunState.core_hp
+			view.refresh_damage_visual()
+			return
 		RunState.core_hp = maxf(0.0, RunState.core_hp - amount)
 		RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
 		view.hp = RunState.core_hp

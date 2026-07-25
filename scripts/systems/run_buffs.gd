@@ -13,11 +13,15 @@ const BASE_BUFF_PATHS := [
 	"res://data/buffs/metal_airdrop.tres",
 	"res://data/buffs/barrage_protocol.tres",
 	"res://data/buffs/emergency_shield.tres",
+	"res://data/buffs/coolant_loop.tres",
+	"res://data/buffs/junk_magnet.tres",
 ]
 
 const UNLOCK_BUFFS := {
 	"unlock_buff_kinetic": "res://data/buffs/kinetic_recycle.tres",
 	"unlock_buff_sentinel": "res://data/buffs/sentinel_matrix.tres",
+	"unlock_buff_overclock": "res://data/buffs/overclock_core.tres",
+	"unlock_buff_last_stand": "res://data/buffs/last_stand.tres",
 }
 
 var owned_ids: Array[StringName] = []
@@ -29,8 +33,11 @@ var _turret_damage_bonus: float = 0.0
 var _repair_bonus: float = 0.0
 var _damage_taken_mult: float = 1.0  # multiplicative stack: *= m
 var _turret_cooldown_mult: float = 1.0
+var _turret_energy_mult: float = 1.0
+var _harvest_range_mult: float = 1.0
 var _dismantle_refund_add: float = 0.0
 var core_shield: float = 0.0
+var last_stand_ready: bool = false
 ## Optional for tests; in game uses RunState.add_metal
 var metal_add_callback: Callable = Callable()
 
@@ -87,8 +94,11 @@ func reset() -> void:
 	_repair_bonus = 0.0
 	_damage_taken_mult = 1.0
 	_turret_cooldown_mult = 1.0
+	_turret_energy_mult = 1.0
+	_harvest_range_mult = 1.0
 	_dismantle_refund_add = 0.0
 	core_shield = 0.0
+	last_stand_ready = false
 	metal_add_callback = Callable()
 
 
@@ -120,6 +130,14 @@ func turret_cooldown_mult() -> float:
 	return _turret_cooldown_mult
 
 
+func turret_energy_mult() -> float:
+	return _turret_energy_mult
+
+
+func harvest_range_mult() -> float:
+	return _harvest_range_mult
+
+
 func dismantle_refund() -> float:
 	return minf(0.9, Balance.DISMANTLE_REFUND + _dismantle_refund_add)
 
@@ -134,6 +152,13 @@ func absorb_core_damage(amount: float) -> float:
 	var used := minf(core_shield, amount)
 	core_shield -= used
 	return amount - used
+
+
+func try_last_stand() -> bool:
+	if not last_stand_ready:
+		return false
+	last_stand_ready = false
+	return true
 
 
 ## effect may include "id" for exclusive tracking
@@ -159,6 +184,10 @@ func apply_effect(effect: Dictionary) -> bool:
 		_damage_taken_mult *= float(effect["damage_taken_mult"])
 	if effect.has("turret_cooldown_mult"):
 		_turret_cooldown_mult *= float(effect["turret_cooldown_mult"])
+	if effect.has("turret_energy_mult"):
+		_turret_energy_mult *= float(effect["turret_energy_mult"])
+	if effect.has("harvest_range_mult"):
+		_harvest_range_mult *= float(effect["harvest_range_mult"])
 	if effect.has("dismantle_refund_add"):
 		_dismantle_refund_add += float(effect["dismantle_refund_add"])
 	if effect.has("core_hp_flat"):
@@ -174,6 +203,8 @@ func apply_effect(effect: Dictionary) -> bool:
 			metal_add_callback.call(n)
 		else:
 			RunState.add_metal(n)
+	if effect.has("last_stand") and bool(effect["last_stand"]):
+		last_stand_ready = true
 	return true
 
 

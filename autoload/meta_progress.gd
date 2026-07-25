@@ -11,6 +11,8 @@ var _sc_granted_for_run: bool = false
 const UNLOCK_COSTS := {
 	"unlock_buff_kinetic": 8,
 	"unlock_buff_sentinel": 10,
+	"unlock_buff_overclock": 9,
+	"unlock_buff_last_stand": 12,
 	"unlock_qol_wreck_ping": 5,
 	"unlock_module_scatter": 12,
 	"unlock_module_nano": 14,

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"overclock_core"
+rarity = 1
+display_name = "过载核心"
+emoji = "⚡"
+description = "产能 +10%，移速 +5%"
+effect = {
+"energy_prod_mult": 1.10,
+"move_mult": 1.05
+}
