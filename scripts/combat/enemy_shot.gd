@@ -7,7 +7,7 @@ var damage: float = 8.0
 var _life: float = 2.2
 
 
-func setup(from: Vector2, toward: Vector2, p_damage: float, p_speed: float = 300.0) -> void:
+func setup(from: Vector2, toward: Vector2, p_damage: float, p_speed: float = 165.0) -> void:
 	global_position = from
 	damage = p_damage
 	var dir := toward - from

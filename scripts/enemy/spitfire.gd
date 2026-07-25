@@ -56,4 +56,4 @@ func _fire(target_pos: Vector2) -> void:
 	var shot: Node2D = SHOT_SCENE.instantiate() as Node2D
 	parent.add_child(shot)
 	if shot.has_method("setup"):
-		shot.call("setup", global_position, target_pos, damage, 300.0)
+		shot.call("setup", global_position, target_pos, damage, Balance.SPITFIRE_SHOT_SPEED)
