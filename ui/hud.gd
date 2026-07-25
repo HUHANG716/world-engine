@@ -81,7 +81,10 @@ func _update_stats() -> void:
 		if ert:
 			throttle = ert.get_throttle()
 		repair_rate = Balance.REPAIR_RATE * float(purifiers) * throttle
-	var sprint_line := "💨 冲刺 关  (按住 Shift，耗电 %.0f/秒)" % Balance.SPRINT_ENERGY_PER_SEC
+	var sprint_line := "💨 冲刺 关  (Shift，启动需≥%.0f电，耗%.0f/秒)" % [
+		Balance.SPRINT_START_ENERGY,
+		Balance.SPRINT_ENERGY_PER_SEC,
+	]
 	if sprinting:
 		sprint_line = "💨 冲刺 开  耗电 %.0f/秒  移速×%.2f" % [Balance.SPRINT_ENERGY_PER_SEC, Balance.SPRINT_MULT]
 	var lines: PackedStringArray = [

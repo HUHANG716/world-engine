@@ -172,29 +172,29 @@ func _physics_process(delta: float) -> void:
 		return
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var want_sprint := Input.is_action_pressed("sprint") and dir.length_squared() > 0.01
-	is_sprinting = false
-	if want_sprint:
-		is_sprinting = _try_sprint_drain(delta)
+	if not want_sprint:
+		is_sprinting = false
+	elif is_sprinting:
+		# Already sprinting: keep until a full energy tick cannot be paid (no flicker restart)
+		if not _pay_sprint_cost(delta):
+			is_sprinting = false
+	else:
+		# Start only above hysteresis threshold
+		if RunState.energy >= Balance.SPRINT_START_ENERGY and _pay_sprint_cost(delta):
+			is_sprinting = true
 	velocity = dir * Balance.move_speed(leg_count(), is_sprinting)
 	move_and_slide()
 
 
-func _try_sprint_drain(delta: float) -> bool:
-	if RunState.energy < Balance.SPRINT_MIN_ENERGY:
-		return false
+func _pay_sprint_cost(delta: float) -> bool:
 	var cost := Balance.SPRINT_ENERGY_PER_SEC * delta
+	if cost <= 0.0:
+		return true
 	var ert := get_tree().get_first_node_in_group("energy_runtime") as EnergyRuntime
 	if ert:
-		# Spend continuously; if not enough for full tick, spend remaining and stop sprint
-		if ert.try_spend(cost):
-			return true
-		if RunState.energy > 0.0:
-			ert.try_spend(RunState.energy)
+		return ert.try_spend(cost)
+	if RunState.energy + 0.0001 < cost:
 		return false
-	if RunState.energy < cost:
-		RunState.energy = 0.0
-		RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
-		return false
-	RunState.energy -= cost
+	RunState.energy = maxf(0.0, RunState.energy - cost)
 	RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
 	return true

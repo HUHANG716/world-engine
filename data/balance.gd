@@ -11,7 +11,8 @@ const BASE_MOVE_SPEED := 120.0
 const SPEED_PER_LEG := 15.0
 const SPRINT_MULT := 1.75
 const SPRINT_ENERGY_PER_SEC := 14.0
-const SPRINT_MIN_ENERGY := 1.0
+# Hysteresis: need this much to START sprint; keep going until a full tick can't be paid
+const SPRINT_START_ENERGY := 8.0
 
 
 static func move_speed(leg_count: int, sprinting: bool = false) -> float:
