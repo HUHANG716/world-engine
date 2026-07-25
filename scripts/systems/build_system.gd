@@ -2,18 +2,32 @@ class_name BuildSystem
 extends Node
 
 var _ghost: Polygon2D
+var free_place_id: StringName = &""
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("build_system")
 
 
 static func cell_from_local(local: Vector2) -> Vector2i:
 	return Vector2i(floori(local.x / Balance.CELL_SIZE), floori(local.y / Balance.CELL_SIZE))
 
 
+func begin_free_place(id: StringName) -> void:
+	free_place_id = id
+	_set_free_place_hint()
+
+
+func is_free_placing() -> bool:
+	return free_place_id != &""
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if RunState.run_over:
+		return
+	if is_free_placing():
+		_handle_free_place_input(event)
 		return
 	if event.is_action_pressed("toggle_build"):
 		_set_build_mode(not RunState.build_mode)
@@ -39,18 +53,42 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func _handle_free_place_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var machine := _get_machine()
+		if machine == null:
+			return
+		var cell := _mouse_to_cell(machine)
+		if machine.place_module(cell, free_place_id, true):
+			free_place_id = &""
+			_hide_ghost()
+			_clear_free_place_hint()
+			var reward := get_tree().get_first_node_in_group("reward_system")
+			if reward and reward.has_method("place_done"):
+				reward.place_done()
+			get_viewport().set_input_as_handled()
+
+
 func _process(_delta: float) -> void:
+	if is_free_placing():
+		var machine := _get_machine()
+		if machine == null:
+			return
+		_update_ghost(machine, free_place_id, true)
+		return
 	if not RunState.build_mode:
 		_hide_ghost()
 		return
-	var machine := _get_machine()
+	var machine2 := _get_machine()
 	var panel := _get_panel()
-	if machine == null or panel == null:
+	if machine2 == null or panel == null:
 		return
-	_update_ghost(machine, panel.selected_id)
+	_update_ghost(machine2, panel.selected_id, false)
 
 
 func _set_build_mode(active: bool) -> void:
+	if is_free_placing() and active:
+		return
 	RunState.set_build_mode(active)
 	get_tree().paused = active
 	var panel := _get_panel()
@@ -97,7 +135,7 @@ func _ensure_ghost(machine: Machine) -> void:
 	machine.add_child(_ghost)
 
 
-func _update_ghost(machine: Machine, selected_id: StringName) -> void:
+func _update_ghost(machine: Machine, selected_id: StringName, free: bool) -> void:
 	_ensure_ghost(machine)
 	var cell := _mouse_to_cell(machine)
 	_ghost.position = Vector2(cell) * Balance.CELL_SIZE
@@ -106,7 +144,9 @@ func _update_ghost(machine: Machine, selected_id: StringName) -> void:
 	if machine.defs.has(selected_id):
 		var def: ModuleDef = machine.defs[selected_id]
 		var is_first := machine.grid.all_cells().is_empty()
-		can = machine.grid.can_place(cell, is_first) and RunState.metal >= def.metal_cost
+		can = machine.grid.can_place(cell, is_first)
+		if not free:
+			can = can and RunState.metal >= def.metal_cost
 	if can:
 		_ghost.color = Color(0.2, 0.9, 0.3, 0.4)
 	else:
@@ -116,3 +156,32 @@ func _update_ghost(machine: Machine, selected_id: StringName) -> void:
 func _hide_ghost() -> void:
 	if _ghost != null and is_instance_valid(_ghost):
 		_ghost.visible = false
+
+
+func _set_free_place_hint() -> void:
+	var name_str := str(free_place_id)
+	var machine := _get_machine()
+	if machine and machine.defs.has(free_place_id):
+		var def: ModuleDef = machine.defs[free_place_id]
+		var icon := def.emoji if def.emoji != "" else "📦"
+		name_str = "%s %s" % [icon, def.display_name]
+	var msg := "免费放置：%s" % name_str
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_method("set_wave_banner"):
+		hud.set_wave_banner(msg)
+	var panel := _get_panel()
+	if panel:
+		var hint := panel.get_node_or_null("Panel/Margin/VBox/Hint") as Label
+		if hint:
+			hint.text = msg
+
+
+func _clear_free_place_hint() -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_method("set_wave_banner"):
+		hud.set_wave_banner("")
+	var panel := _get_panel()
+	if panel:
+		var hint := panel.get_node_or_null("Panel/Margin/VBox/Hint") as Label
+		if hint:
+			hint.text = "左键放置 · 右键拆除"

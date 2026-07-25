@@ -28,6 +28,11 @@ func debug_force_prepare() -> void:
 		logic.force_prepare()
 
 
+func reset_for_next_beacon() -> void:
+	logic.reset_for_next_beacon()
+	_prev_state = WaveLogic.State.IDLE
+
+
 func _process(delta: float) -> void:
 	if RunState.run_over:
 		return
