@@ -1,27 +1,157 @@
 extends Control
-## Minimal workshop stub (Task 11). Task 12 expands unlock/upgrade UI.
+## Workshop hub: meta upgrades, tech unlocks, start expedition.
+
+const UPGRADE_DEFS: Array = [
+	{"id": "meta_start_metal", "label": "开局金属 +5"},
+	{"id": "meta_core_hp", "label": "核心生命 +8"},
+	{"id": "meta_move", "label": "移速 +3%"},
+	{"id": "meta_sc_gain", "label": "废料获取 +10%"},
+]
+
+const UNLOCK_DEFS: Array = [
+	{"id": "unlock_buff_kinetic", "label": "协议：动能回收", "cost": 8},
+	{"id": "unlock_buff_sentinel", "label": "协议：哨兵矩阵", "cost": 10},
+	{"id": "unlock_qol_wreck_ping", "label": "情报：废墟标记", "cost": 5},
+]
+
+var _sc_label: Label
+var _upgrade_buttons: Dictionary = {}  # id -> Button
+var _unlock_buttons: Dictionary = {}  # id -> Button
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_INHERIT
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	var theme_res := load("res://ui/game_theme.tres")
+	if theme_res:
+		theme = theme_res
+	_build_ui()
+	_refresh()
+
+
+func _build_ui() -> void:
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.08, 0.09, 0.12, 1.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 48)
+	margin.add_theme_constant_override("margin_right", 48)
+	margin.add_theme_constant_override("margin_top", 32)
+	margin.add_theme_constant_override("margin_bottom", 32)
+	add_child(margin)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
+
 	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.add_child(vbox)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 12)
+	scroll.add_child(vbox)
+
 	var title := Label.new()
-	title.text = "车间 WIP"
+	title.text = "车间 / 废料核心工厂"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
 	vbox.add_child(title)
-	var sc := Label.new()
-	sc.text = "💠 废料核心：%d" % MetaProgress.scrap_core
-	sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(sc)
-	var b := Button.new()
-	b.text = "开始远征"
-	b.pressed.connect(_on_start)
-	vbox.add_child(b)
+
+	_sc_label = Label.new()
+	_sc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sc_label.add_theme_font_size_override("font_size", 20)
+	vbox.add_child(_sc_label)
+
+	var spacer1 := Control.new()
+	spacer1.custom_minimum_size = Vector2(0, 8)
+	vbox.add_child(spacer1)
+
+	# --- 机体校准 ---
+	var cal_header := Label.new()
+	cal_header.text = "机体校准"
+	cal_header.add_theme_font_size_override("font_size", 18)
+	vbox.add_child(cal_header)
+
+	for def in UPGRADE_DEFS:
+		var btn := Button.new()
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 36)
+		var uid: String = def["id"]
+		btn.pressed.connect(_on_buy_upgrade.bind(uid))
+		_upgrade_buttons[uid] = btn
+		vbox.add_child(btn)
+
+	var spacer2 := Control.new()
+	spacer2.custom_minimum_size = Vector2(0, 8)
+	vbox.add_child(spacer2)
+
+	# --- 科技解锁 ---
+	var tech_header := Label.new()
+	tech_header.text = "科技解锁"
+	tech_header.add_theme_font_size_override("font_size", 18)
+	vbox.add_child(tech_header)
+
+	for def in UNLOCK_DEFS:
+		var btn := Button.new()
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 36)
+		var uid: String = def["id"]
+		btn.pressed.connect(_on_buy_unlock.bind(uid))
+		_unlock_buttons[uid] = btn
+		vbox.add_child(btn)
+
+	var spacer3 := Control.new()
+	spacer3.custom_minimum_size = Vector2(0, 16)
+	vbox.add_child(spacer3)
+
+	var start_btn := Button.new()
+	start_btn.text = "开始远征"
+	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	start_btn.custom_minimum_size = Vector2(0, 48)
+	start_btn.add_theme_font_size_override("font_size", 20)
+	start_btn.pressed.connect(_on_start)
+	vbox.add_child(start_btn)
+
+
+func _refresh() -> void:
+	_sc_label.text = "💠 废料核心：%d" % MetaProgress.scrap_core
+
+	for def in UPGRADE_DEFS:
+		var id: String = def["id"]
+		var btn: Button = _upgrade_buttons[id]
+		var lvl := int(MetaProgress.upgrade_levels.get(id, 0))
+		var mx := MetaLogic.upgrade_max(StringName(id))
+		if lvl >= mx:
+			btn.text = "%s  [%d/%d]  已满级" % [def["label"], lvl, mx]
+			btn.disabled = true
+		else:
+			var cost := MetaLogic.upgrade_cost(StringName(id), lvl)
+			btn.text = "%s  [%d/%d]  下一级 %d SC" % [def["label"], lvl, mx, cost]
+			btn.disabled = MetaProgress.scrap_core < cost
+
+	for def in UNLOCK_DEFS:
+		var id: String = def["id"]
+		var btn: Button = _unlock_buttons[id]
+		var cost: int = int(def["cost"])
+		if MetaProgress.is_unlocked(StringName(id)):
+			btn.text = "%s  已解锁" % def["label"]
+			btn.disabled = true
+		else:
+			btn.text = "%s  (%d SC)" % [def["label"], cost]
+			btn.disabled = MetaProgress.scrap_core < cost
+
+
+func _on_buy_upgrade(id: String) -> void:
+	if MetaProgress.try_buy_upgrade(StringName(id)):
+		_refresh()
+
+
+func _on_buy_unlock(id: String) -> void:
+	if MetaProgress.try_buy_unlock(StringName(id)):
+		_refresh()
 
 
 func _on_start() -> void:
