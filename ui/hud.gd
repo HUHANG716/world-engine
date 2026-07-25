@@ -92,15 +92,70 @@ func _update_stats() -> void:
 		"⚡ 能源 %.0f / %.0f" % [RunState.energy, RunState.energy_cap],
 		"   产 %.1f  耗 %.1f  净 %s%.1f/秒" % [produce, consume, net_sign, net],
 		"🌍 核心 %.0f / %.0f" % [RunState.core_hp, RunState.core_hp_max],
-		"🌱 修复 %.0f%%  (阈值 %.0f%% 触发波次)" % [RunState.repair, Balance.WAVE_REPAIR_THRESHOLD],
-		"   修复速度 %.1f%%/秒  净化器 %d" % [repair_rate, purifiers],
+		_beacon_progress_line(),
+	]
+	var dir_line := _beacon_direction_line(machine)
+	if dir_line != "":
+		lines.append(dir_line)
+	lines.append_array(PackedStringArray([
+		"   修复速度 %.1f%%/秒  净化器 %d  · 阈值 %.0f%%" % [
+			repair_rate, purifiers, Balance.WAVE_REPAIR_THRESHOLD
+		],
 		"🏃 当前移速 %.0f  · 腿 %d" % [spd, legs],
 		"   步行 %.0f / 冲刺 %.0f" % [walk_spd, sprint_spd],
 		sprint_line,
 		"🦾 采集 %.1f 金属/秒  拆解臂 %d" % [harvest, scrap_arms],
 		"🔫 机枪塔 %d  ·  模块总数 %d" % [turrets, modules_n],
-	]
+	]))
 	stats_label.text = "\n".join(lines)
+
+
+func _beacon_system() -> BeaconSystem:
+	var tree := get_tree()
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group("beacon_system") as BeaconSystem
+
+
+func _beacon_progress_line() -> String:
+	var bs := _beacon_system()
+	if bs == null:
+		return "🌱 修复 %.0f%%  (阈值 %.0f%% 触发波次)" % [RunState.repair, Balance.WAVE_REPAIR_THRESHOLD]
+	var logic := bs.get_logic()
+	var done := logic.completed_count()
+	var total := logic.order.size()
+	if logic.all_done() or logic.active_id == "":
+		return "🌱 信标完成  %d/%d" % [done, total]
+	var name_str := logic.active_id
+	var beacon := bs.get_active_beacon_node()
+	if beacon != null and beacon.display_name != "":
+		name_str = beacon.display_name
+	return "🌱 信标 %d/%d · %s %.0f%%" % [done, total, name_str, logic.get_active_repair()]
+
+
+func _beacon_direction_line(machine: Machine) -> String:
+	var bs := _beacon_system()
+	if bs == null:
+		return ""
+	var logic := bs.get_logic()
+	if logic.all_done() or logic.active_id == "":
+		return ""
+	if machine == null:
+		return "🧭 信标方向 —"
+	var target := bs.get_active_world_position()
+	var delta := target - machine.global_position
+	if delta.length_squared() < 4.0:
+		return "🧭 信标方向 · 已抵达"
+	var deg := rad_to_deg(delta.angle())
+	var arrow := _octant_arrow(deg)
+	return "🧭 信标方向 %s  %.0f°" % [arrow, deg]
+
+
+func _octant_arrow(degrees: float) -> String:
+	var a := fposmod(degrees + 22.5, 360.0)
+	var oct := int(a / 45.0) % 8
+	const ARROWS: PackedStringArray = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"]
+	return ARROWS[oct]
 
 
 func _machine() -> Machine:
@@ -123,6 +178,9 @@ func _current_objective() -> String:
 		return "🎯 靠近棕色废墟采集金属"
 	if RunState.modules_built <= 0:
 		return "🎯 按 B 建造能源与净化器"
+	var bs := _beacon_system()
+	if bs and bs.get_logic().all_done():
+		return "🎯 全部信标已修复"
 	if RunState.repair <= 0.0:
 		return "🎯 到绿色信标旁启动修复"
 	if RunState.repair < Balance.WAVE_REPAIR_THRESHOLD:
