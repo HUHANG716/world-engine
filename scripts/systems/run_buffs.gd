@@ -15,6 +15,9 @@ const BASE_BUFF_PATHS := [
 	"res://data/buffs/emergency_shield.tres",
 	"res://data/buffs/coolant_loop.tres",
 	"res://data/buffs/junk_magnet.tres",
+	"res://data/buffs/sharp_rounds.tres",
+	"res://data/buffs/grid_boost.tres",
+	"res://data/buffs/iron_will.tres",
 ]
 
 const UNLOCK_BUFFS := {
@@ -22,6 +25,7 @@ const UNLOCK_BUFFS := {
 	"unlock_buff_sentinel": "res://data/buffs/sentinel_matrix.tres",
 	"unlock_buff_overclock": "res://data/buffs/overclock_core.tres",
 	"unlock_buff_last_stand": "res://data/buffs/last_stand.tres",
+	"unlock_buff_scavenger": "res://data/buffs/scavenger_pact.tres",
 }
 
 var owned_ids: Array[StringName] = []

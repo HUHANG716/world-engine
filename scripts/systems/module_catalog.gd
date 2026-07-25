@@ -16,14 +16,16 @@ const BASE_PATHS := [
 const UNLOCK_PATHS := {
 	"unlock_module_scatter": "res://data/modules/scatter_turret.tres",
 	"unlock_module_nano": "res://data/modules/nano_purifier.tres",
+	"unlock_module_rail": "res://data/modules/rail_turret.tres",
+	"unlock_module_mega_battery": "res://data/modules/mega_battery.tres",
 }
 
 
 static func unlock_key_for(module_id: StringName) -> StringName:
-	if module_id == &"scatter_turret":
-		return &"unlock_module_scatter"
-	if module_id == &"nano_purifier":
-		return &"unlock_module_nano"
+	for k in UNLOCK_PATHS:
+		var def: ModuleDef = load(UNLOCK_PATHS[k])
+		if def != null and def.id == module_id:
+			return StringName(k)
 	return &""
 
 

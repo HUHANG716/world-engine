@@ -41,6 +41,22 @@ static func leech_count(zone_id: String, power: float, fraction: float = 1.0) ->
 			return 0
 
 
+## Brute: tanky slow units, C/D focus.
+static func brute_count(zone_id: String, power: float, fraction: float = 1.0) -> int:
+	match zone_id:
+		"a", "b":
+			return 0
+		"c":
+			return maxi(0, int(round(0.6 * power * fraction)))
+		"d":
+			var n := int(round(0.9 * power * fraction))
+			if fraction > 0.3:
+				return maxi(1, n)
+			return maxi(0, n)
+		_:
+			return 0
+
+
 ## Combat pulse plan: when (seconds after combat start) and what fraction of base counts.
 ## A = single pack; B = 2 waves; C/D = multi-wave pressure.
 static func pulse_plan(zone_id: String) -> Array:

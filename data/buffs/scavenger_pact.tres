@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"scavenger_pact"
+rarity = 1
+display_name = "拾荒契约"
+emoji = "🧲"
+description = "采集 +20%，拆解退款 +10%"
+effect = {
+"harvest_mult": 1.2,
+"dismantle_refund_add": 0.1
+}

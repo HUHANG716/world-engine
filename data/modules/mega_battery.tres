@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/modules/module_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mega_battery"
+display_name = "超导电池"
+emoji = "🔋"
+description = "储能上限 +80，略增待机耗电"
+metal_cost = 40
+max_hp = 45.0
+energy_cap_bonus = 80.0
+energy_consume = 0.5
+color = Color(0.25, 0.55, 0.95, 1)

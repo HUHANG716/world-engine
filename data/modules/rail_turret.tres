@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ModuleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/modules/module_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rail_turret"
+display_name = "轨道炮"
+emoji = "🎯"
+description = "高伤慢射 · 伤害22 · 冷却1.1秒 · 射程220 · 每发6电"
+metal_cost = 48
+max_hp = 50.0
+energy_consume = 0.8
+is_turret = true
+turret_damage = 22.0
+turret_cooldown = 1.1
+turret_range = 220.0
+turret_energy_per_shot = 6.0
+color = Color(0.55, 0.75, 0.95, 1)

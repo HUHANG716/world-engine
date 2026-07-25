@@ -34,6 +34,7 @@ var _last_pulse_banner: float = -1.0
 const SWEEPER_SCENE := preload("res://scenes/run/enemies/sweeper.tscn")
 const CUTTER_SCENE := preload("res://scenes/run/enemies/cutter.tscn")
 const LEECH_SCENE := preload("res://scenes/run/enemies/leech.tscn")
+const BRUTE_SCENE := preload("res://scenes/run/enemies/brute.tscn")
 
 
 func _ready() -> void:
@@ -207,6 +208,7 @@ func _enqueue_pulse(power: float, diff: Dictionary, fraction: float) -> void:
 	if fraction >= 0.35 and power >= 1.5 and cutter_n == 0 and _active_zone_id() in ["c", "d"]:
 		cutter_n = 1
 	var leech_n := WaveLogic.leech_count(_active_zone_id(), power, fraction)
+	var brute_n := WaveLogic.brute_count(_active_zone_id(), power, fraction)
 	var hp_m := float(diff.get("hp", 1.0))
 	var dmg_m := float(diff.get("dmg", 1.0))
 	var spd_m := float(diff.get("spd", 1.0))
@@ -216,6 +218,8 @@ func _enqueue_pulse(power: float, diff: Dictionary, fraction: float) -> void:
 		_spawn_queue.append(_job(1, Balance.CUTTER_HP * hp_m, Balance.CUTTER_SPEED * spd_m, Balance.CUTTER_DAMAGE * dmg_m, Balance.CUTTER_ATTACK_INTERVAL, true))
 	for i in leech_n:
 		_spawn_queue.append(_job(2, Balance.LEECH_HP * hp_m, Balance.LEECH_SPEED * spd_m, Balance.LEECH_DAMAGE * dmg_m, Balance.LEECH_ATTACK_INTERVAL, false))
+	for i in brute_n:
+		_spawn_queue.append(_job(3, Balance.BRUTE_HP * hp_m, Balance.BRUTE_SPEED * spd_m, Balance.BRUTE_DAMAGE * dmg_m, Balance.BRUTE_ATTACK_INTERVAL, false))
 
 
 func _job(kind: int, hp: float, spd: float, dmg: float, interval: float, prefer_legs: bool) -> Dictionary:
@@ -248,6 +252,8 @@ func _spawn_one(job: Dictionary) -> void:
 		scene = CUTTER_SCENE
 	elif kind == 2:
 		scene = LEECH_SCENE
+	elif kind == 3:
+		scene = BRUTE_SCENE
 	var e: EnemyBase = scene.instantiate() as EnemyBase
 	if e == null:
 		return

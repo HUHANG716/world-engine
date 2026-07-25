@@ -14,9 +14,12 @@ const UNLOCK_LABELS := {
 	"unlock_buff_sentinel": "协议：哨兵矩阵",
 	"unlock_buff_overclock": "协议：过载核心",
 	"unlock_buff_last_stand": "协议：绝地护核",
+	"unlock_buff_scavenger": "协议：拾荒契约",
 	"unlock_qol_wreck_ping": "情报：废墟标记",
 	"unlock_module_scatter": "蓝图：散射炮",
 	"unlock_module_nano": "蓝图：纳米净化器",
+	"unlock_module_rail": "蓝图：轨道炮",
+	"unlock_module_mega_battery": "蓝图：超导电池",
 }
 
 var _sc_label: Label

@@ -35,7 +35,7 @@ static func needed_in_zone(zone_id: String, current_in_zone: int, global_count: 
 	return mini(room_zone, room_global)
 
 
-## 0 = sweeper, 1 = cutter, 2 = leech
+## 0 = sweeper, 1 = cutter, 2 = leech, 3 = brute
 static func pick_kind(zone_id: String, rng: RandomNumberGenerator) -> int:
 	match zone_id:
 		"a":
@@ -44,16 +44,20 @@ static func pick_kind(zone_id: String, rng: RandomNumberGenerator) -> int:
 			return 2 if rng.randf() < 0.2 else 0
 		"c":
 			var r := rng.randf()
-			if r < 0.35:
+			if r < 0.2:
+				return 3
+			if r < 0.45:
 				return 2
-			if r < 0.5:
+			if r < 0.6:
 				return 1
 			return 0
 		"d":
 			var r2 := rng.randf()
-			if r2 < 0.3:
+			if r2 < 0.25:
+				return 3
+			if r2 < 0.5:
 				return 2
-			if r2 < 0.55:
+			if r2 < 0.7:
 				return 1
 			return 0
 		_:

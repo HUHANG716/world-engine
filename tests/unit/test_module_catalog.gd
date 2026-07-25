@@ -11,8 +11,11 @@ func test_scatter_requires_unlock() -> void:
 	assert_false(ModuleCatalog.requires_unlock(&"armor_plate"))
 	assert_eq(ModuleCatalog.unlock_key_for(&"scatter_turret"), &"unlock_module_scatter")
 	assert_eq(ModuleCatalog.unlock_key_for(&"nano_purifier"), &"unlock_module_nano")
+	assert_eq(ModuleCatalog.unlock_key_for(&"rail_turret"), &"unlock_module_rail")
+	assert_eq(ModuleCatalog.unlock_key_for(&"mega_battery"), &"unlock_module_mega_battery")
 	assert_true(ModuleCatalog.requires_unlock(&"scatter_turret"))
 	assert_true(ModuleCatalog.requires_unlock(&"nano_purifier"))
+	assert_true(ModuleCatalog.requires_unlock(&"rail_turret"))
 
 
 func test_paths_for_load_includes_armor() -> void:

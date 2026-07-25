@@ -103,6 +103,13 @@ func test_leech_count_by_zone() -> void:
 	assert_eq(WaveLogic.leech_count("unknown", 1.0), 0)
 
 
+func test_brute_count_by_zone() -> void:
+	assert_eq(WaveLogic.brute_count("a", 2.0), 0)
+	assert_eq(WaveLogic.brute_count("b", 2.0), 0)
+	assert_gte(WaveLogic.brute_count("c", 1.75, 1.0), 0)
+	assert_gte(WaveLogic.brute_count("d", 2.7, 1.0), 1)
+
+
 func test_pulse_plan_by_zone() -> void:
 	assert_eq(WaveLogic.pulse_plan("a").size(), 1)
 	assert_eq(WaveLogic.pulse_plan("b").size(), 2)
