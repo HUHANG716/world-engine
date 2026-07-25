@@ -33,6 +33,12 @@ func reset_for_next_beacon() -> void:
 	_prev_state = WaveLogic.State.IDLE
 
 
+func debug_mark_wave_cleared() -> void:
+	logic.wave_cleared = true
+	logic.state = WaveLogic.State.DONE
+	_prev_state = WaveLogic.State.DONE
+
+
 func _process(delta: float) -> void:
 	if RunState.run_over:
 		return

@@ -13,8 +13,8 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 12.0
-offset_top = -340.0
-offset_right = 280.0
+offset_top = -520.0
+offset_right = 300.0
 offset_bottom = -12.0
 grow_vertical = 0
 
@@ -80,3 +80,26 @@ text = "强制进入准备波次"
 [node name="BtnGodCore" type="Button" parent="Panel/Margin/VBox"]
 layout_mode = 2
 text = "核心回满"
+
+[node name="Sep2" type="HSeparator" parent="Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="BtnTpA" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "跳到信标 A"
+
+[node name="BtnTpB" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "跳到信标 B"
+
+[node name="BtnTpC" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "跳到信标 C"
+
+[node name="BtnTpD" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "跳到信标 D"
+
+[node name="BtnClearWaveReward" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "完成当前波并发奖"

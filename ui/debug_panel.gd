@@ -40,6 +40,11 @@ func _wire_buttons() -> void:
 	_bind("BtnRepair100", _on_repair_100)
 	_bind("BtnForceWave", _on_force_wave)
 	_bind("BtnGodCore", _on_god_core)
+	_bind("BtnTpA", _on_tp_beacon.bind("a"))
+	_bind("BtnTpB", _on_tp_beacon.bind("b"))
+	_bind("BtnTpC", _on_tp_beacon.bind("c"))
+	_bind("BtnTpD", _on_tp_beacon.bind("d"))
+	_bind("BtnClearWaveReward", _on_clear_wave_reward)
 
 
 func _bind(name: String, cb: Callable) -> void:
@@ -128,3 +133,43 @@ func _on_force_wave() -> void:
 func _on_god_core() -> void:
 	RunState.core_hp = RunState.core_hp_max
 	RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
+
+
+func _beacon_system() -> BeaconSystem:
+	return get_tree().get_first_node_in_group("beacon_system") as BeaconSystem
+
+
+func _beacon_node(id: String) -> Beacon:
+	for n in get_tree().get_nodes_in_group("beacons"):
+		var b := n as Beacon
+		if b != null and b.id == id:
+			return b
+	return null
+
+
+func _on_tp_beacon(id: String) -> void:
+	var machine := get_tree().get_first_node_in_group("machine") as Node2D
+	if machine == null:
+		return
+	var beacon := _beacon_node(id)
+	if beacon == null:
+		return
+	machine.global_position = beacon.global_position + Vector2(80, 0)
+
+
+func _on_clear_wave_reward() -> void:
+	var bs := _beacon_system()
+	if bs == null:
+		_on_repair_100()
+		_on_clear_enemies()
+		return
+	var logic := bs.get_logic()
+	if logic.active_id == "" or logic.all_done():
+		return
+	if logic.get_state(logic.active_id) == BeaconLogic.State.ACTIVE:
+		bs.begin_combat_on_active()
+	_on_clear_enemies()
+	var ws := get_tree().get_first_node_in_group("wave_system") as WaveSystem
+	if ws and ws.has_method("debug_mark_wave_cleared"):
+		ws.debug_mark_wave_cleared()
+	bs.on_wave_cleared_for_reward()
