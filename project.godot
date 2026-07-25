@@ -10,6 +10,7 @@ config/icon="res://icon.svg"
 [autoload]
 FontBootstrap="*res://autoload/font_bootstrap.gd"
 RunState="*res://autoload/run_state.gd"
+RunBuffs="*res://scripts/systems/run_buffs.gd"
 
 [display]
 window/size/viewport_width=1280
