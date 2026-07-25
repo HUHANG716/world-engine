@@ -1,0 +1,57 @@
+class_name Bullet
+extends Node2D
+
+var target: Node2D
+var damage: float = 10.0
+var speed: float = 520.0
+var _vel: Vector2 = Vector2.RIGHT
+var _life: float = 1.2
+
+@onready var _body: Polygon2D = $Body
+@onready var _trail: Line2D = $Trail
+
+
+func setup(from: Vector2, p_target: Node2D, p_damage: float) -> void:
+	global_position = from
+	target = p_target
+	damage = p_damage
+	if is_instance_valid(target):
+		_vel = (target.global_position - from).normalized() * speed
+	else:
+		_vel = Vector2.RIGHT * speed
+	rotation = _vel.angle()
+
+
+func _ready() -> void:
+	if _body:
+		_body.color = Color(1.0, 0.85, 0.2, 1.0)
+	if _trail:
+		_trail.default_color = Color(1.0, 0.6, 0.15, 0.85)
+		_trail.width = 3.0
+		_trail.points = PackedVector2Array([Vector2(-10, 0), Vector2(4, 0)])
+
+
+func _process(delta: float) -> void:
+	if RunState.run_over or RunState.build_mode:
+		queue_free()
+		return
+	_life -= delta
+	if _life <= 0.0:
+		queue_free()
+		return
+	if is_instance_valid(target):
+		var to := target.global_position - global_position
+		var dist := to.length()
+		if dist < 12.0:
+			_hit()
+			return
+		_vel = to.normalized() * speed
+		rotation = _vel.angle()
+	global_position += _vel * delta
+	# Missed target (freed): expire soon via life
+
+
+func _hit() -> void:
+	if is_instance_valid(target) and target.has_method("take_damage"):
+		target.take_damage(damage)
+	queue_free()

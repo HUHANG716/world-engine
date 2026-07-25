@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3 uid="uid://cbullet00000001"]
+
+[ext_resource type="Script" path="res://scripts/combat/bullet.gd" id="1_bullet"]
+
+[node name="Bullet" type="Node2D"]
+z_index = 20
+script = ExtResource("1_bullet")
+
+[node name="Trail" type="Line2D" parent="."]
+z_index = -1
+points = PackedVector2Array(-10, 0, 4, 0)
+width = 3.0
+default_color = Color(1, 0.6, 0.15, 0.85)
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(1, 0.85, 0.2, 1)
+polygon = PackedVector2Array(-3, -2, 6, 0, -3, 2)

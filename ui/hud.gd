@@ -4,6 +4,7 @@ extends CanvasLayer
 @onready var energy_label: Label = $Margin/VBox/Energy
 @onready var core_label: Label = $Margin/VBox/CoreHP
 @onready var repair_label: Label = $Margin/VBox/Repair
+@onready var speed_label: Label = $Margin/VBox/Speed
 @onready var objective_label: Label = $Margin/VBox/Objective
 @onready var wave_label: Label = $Margin/VBox/WaveBanner
 @onready var flash_rect: ColorRect = $Flash
@@ -28,6 +29,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_update_objective()
+	_update_speed()
 
 
 func set_wave_banner(text: String) -> void:
@@ -68,6 +70,19 @@ func _on_core(current: float, max_hp: float) -> void:
 
 func _on_repair(value: float) -> void:
 	repair_label.text = "🌱 修复 %.0f%%" % value
+
+
+func _update_speed() -> void:
+	if speed_label == null:
+		return
+	var legs := 0
+	var tree := get_tree()
+	if tree:
+		var machine = tree.get_first_node_in_group("machine")
+		if machine and machine.has_method("leg_count"):
+			legs = machine.leg_count()
+	var spd := Balance.move_speed(legs)
+	speed_label.text = "🏃 移速 %.0f · 腿 %d" % [spd, legs]
 
 
 func _update_objective() -> void:

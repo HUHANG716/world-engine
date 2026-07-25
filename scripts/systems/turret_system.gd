@@ -1,6 +1,8 @@
 class_name TurretSystem
 extends Node
 
+const BULLET_SCENE := preload("res://scenes/run/bullet.tscn")
+
 var _cooldowns: Dictionary = {}  # Vector2i -> float
 
 
@@ -29,8 +31,17 @@ func _process(delta: float) -> void:
 			continue
 		if not energy_rt.try_spend(view.def.turret_energy_per_shot):
 			continue
-		(target as EnemyBase).take_damage(view.def.turret_damage)
+		_spawn_bullet(origin, target, view.def.turret_damage)
 		_cooldowns[cell] = view.def.turret_cooldown
+
+
+func _spawn_bullet(from: Vector2, target: Node2D, damage: float) -> void:
+	var parent := get_tree().current_scene
+	if parent == null:
+		parent = get_parent().get_parent()
+	var bullet: Bullet = BULLET_SCENE.instantiate()
+	parent.add_child(bullet)
+	bullet.setup(from, target, damage)
 
 
 func _nearest_enemy(from: Vector2, max_range: float, enemies: Array) -> Node2D:

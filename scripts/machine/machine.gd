@@ -167,6 +167,5 @@ func _physics_process(_delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var speed := Balance.BASE_MOVE_SPEED + Balance.SPEED_PER_LEG * float(leg_count())
-	velocity = dir * speed
+	velocity = dir * Balance.move_speed(leg_count())
 	move_and_slide()

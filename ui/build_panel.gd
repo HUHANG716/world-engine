@@ -77,4 +77,7 @@ func _refresh_detail() -> void:
 		lines.append("🔋 储能 +%.0f" % def.energy_cap_bonus)
 	if def.is_turret:
 		lines.append("🔫 伤害 %.0f · 射程 %.0f" % [def.turret_damage, def.turret_range])
+	if def.is_leg:
+		lines.append("🏃 移速 +%.0f / 条" % Balance.SPEED_PER_LEG)
+		lines.append("（基础 %.0f，当前见左上角）" % Balance.BASE_MOVE_SPEED)
 	_detail.text = "\n".join(lines)
