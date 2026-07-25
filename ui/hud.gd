@@ -65,7 +65,12 @@ func _update_stats() -> void:
 		turrets = machine.grid.count_id(&"gun_turret")
 	var net := produce - consume
 	var net_sign := "+" if net >= 0.0 else ""
-	var spd := Balance.move_speed(legs)
+	var sprinting := false
+	if machine and "is_sprinting" in machine:
+		sprinting = machine.is_sprinting
+	var walk_spd := Balance.move_speed(legs, false)
+	var sprint_spd := Balance.move_speed(legs, true)
+	var spd := Balance.move_speed(legs, sprinting)
 	var harvest := Balance.HARVEST_RATE
 	if scrap_arms > 0:
 		harvest *= Balance.SCRAP_ARM_MULTIPLIER
@@ -76,6 +81,9 @@ func _update_stats() -> void:
 		if ert:
 			throttle = ert.get_throttle()
 		repair_rate = Balance.REPAIR_RATE * float(purifiers) * throttle
+	var sprint_line := "💨 冲刺 关  (按住 Shift，耗电 %.0f/秒)" % Balance.SPRINT_ENERGY_PER_SEC
+	if sprinting:
+		sprint_line = "💨 冲刺 开  耗电 %.0f/秒  移速×%.2f" % [Balance.SPRINT_ENERGY_PER_SEC, Balance.SPRINT_MULT]
 	var lines: PackedStringArray = [
 		"🔩 金属 %d" % RunState.metal,
 		"⚡ 能源 %.0f / %.0f" % [RunState.energy, RunState.energy_cap],
@@ -83,8 +91,9 @@ func _update_stats() -> void:
 		"🌍 核心 %.0f / %.0f" % [RunState.core_hp, RunState.core_hp_max],
 		"🌱 修复 %.0f%%  (阈值 %.0f%% 触发波次)" % [RunState.repair, Balance.WAVE_REPAIR_THRESHOLD],
 		"   修复速度 %.1f%%/秒  净化器 %d" % [repair_rate, purifiers],
-		"🏃 移速 %.0f  (基础 %.0f + 腿×%.0f)" % [spd, Balance.BASE_MOVE_SPEED, Balance.SPEED_PER_LEG],
-		"   机械腿 %d" % legs,
+		"🏃 当前移速 %.0f  · 腿 %d" % [spd, legs],
+		"   步行 %.0f / 冲刺 %.0f" % [walk_spd, sprint_spd],
+		sprint_line,
 		"🦾 采集 %.1f 金属/秒  拆解臂 %d" % [harvest, scrap_arms],
 		"🔫 机枪塔 %d  ·  模块总数 %d" % [turrets, modules_n],
 	]

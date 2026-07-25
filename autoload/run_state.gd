@@ -74,11 +74,15 @@ func _ensure_input() -> void:
 	_add_key("move_up", KEY_W)
 	_add_key("move_down", KEY_S)
 	_add_key("toggle_build", KEY_B)
+	_add_key("sprint", KEY_SHIFT)
 
 
 func _add_key(action: String, keycode: Key) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
+	for existing in InputMap.action_get_events(action):
+		if existing is InputEventKey and (existing as InputEventKey).physical_keycode == keycode:
+			return
 	var ev := InputEventKey.new()
 	ev.physical_keycode = keycode
 	InputMap.action_add_event(action, ev)

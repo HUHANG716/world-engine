@@ -9,10 +9,16 @@ extends Object
 const CELL_SIZE := 32.0
 const BASE_MOVE_SPEED := 120.0
 const SPEED_PER_LEG := 15.0
+const SPRINT_MULT := 1.75
+const SPRINT_ENERGY_PER_SEC := 14.0
+const SPRINT_MIN_ENERGY := 1.0
 
 
-static func move_speed(leg_count: int) -> float:
-	return BASE_MOVE_SPEED + SPEED_PER_LEG * float(leg_count)
+static func move_speed(leg_count: int, sprinting: bool = false) -> float:
+	var spd := BASE_MOVE_SPEED + SPEED_PER_LEG * float(leg_count)
+	if sprinting:
+		spd *= SPRINT_MULT
+	return spd
 const START_METAL := 40
 const START_ENERGY := 50.0
 const START_ENERGY_CAP := 50.0
