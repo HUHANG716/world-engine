@@ -123,8 +123,11 @@ func _clear_ambient_enemies() -> void:
 		amb.clear_ambient()
 	else:
 		for n in get_tree().get_nodes_in_group("ambient_enemies"):
-			if is_instance_valid(n):
-				n.queue_free()
+			if not is_instance_valid(n):
+				continue
+			if n.is_in_group("outpost_guards"):
+				continue
+			n.queue_free()
 
 
 func _wave_enemies_cleared() -> bool:

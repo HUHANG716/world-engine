@@ -30,19 +30,23 @@ const WRECK_OFFSETS: Array[Vector2] = [
 	Vector2(-400, -450),
 ]
 
-## Interest points: away from beacons.
+## Interest points. Gates sit on main path strips so detours are long.
+## gate axis: h = vertical wall on E-W path; v = horizontal wall on N-S path.
 const POI_DEFS: Array[Dictionary] = [
-	{"type": "rich_mine", "zone": "a", "pos": Vector2(-1750, -1750), "label": "荒原高危矿"},
-	{"type": "outpost", "zone": "a", "pos": Vector2(-900, -1750), "label": "前哨废站"},
-	{"type": "rich_mine", "zone": "b", "pos": Vector2(1750, -1600), "label": "工业高产堆"},
-	{"type": "shortcut_gate", "zone": "b", "pos": Vector2(600, -600), "label": "工业捷径闸", "cost": 18},
-	{"type": "outpost", "zone": "b", "pos": Vector2(1700, -900), "label": "锈蚀车间"},
-	{"type": "rich_mine", "zone": "c", "pos": Vector2(-1700, 1700), "label": "污染矿脉"},
-	{"type": "outpost", "zone": "c", "pos": Vector2(-700, 1700), "label": "毒雾哨所"},
-	{"type": "shortcut_gate", "zone": "c", "pos": Vector2(-600, 600), "label": "污染捷径闸", "cost": 22},
-	{"type": "rich_mine", "zone": "d", "pos": Vector2(1700, 1700), "label": "核心外矿"},
-	{"type": "outpost", "zone": "d", "pos": Vector2(900, 1750), "label": "终局前站"},
-	{"type": "shortcut_gate", "zone": "d", "pos": Vector2(550, 550), "label": "核心捷径闸", "cost": 25},
+	{"type": "rich_mine", "zone": "a", "pos": Vector2(-1850, -1850), "label": "荒原高危矿"},
+	{"type": "outpost", "zone": "a", "pos": Vector2(-950, -1800), "label": "前哨废站"},
+	# A↔B path (y=-1200)
+	{"type": "shortcut_gate", "zone": "b", "pos": Vector2(0, -1200), "label": "荒原-工业干道闸", "cost": 28, "axis": "h"},
+	{"type": "rich_mine", "zone": "b", "pos": Vector2(1850, -1650), "label": "工业高产堆"},
+	{"type": "outpost", "zone": "b", "pos": Vector2(1750, -850), "label": "锈蚀车间"},
+	# A↔C path (x=-1200)
+	{"type": "shortcut_gate", "zone": "c", "pos": Vector2(-1200, 0), "label": "荒原-污染干道闸", "cost": 32, "axis": "v"},
+	{"type": "rich_mine", "zone": "c", "pos": Vector2(-1850, 1750), "label": "污染矿脉"},
+	{"type": "outpost", "zone": "c", "pos": Vector2(-750, 1750), "label": "毒雾哨所"},
+	# B↔D path (x=1200)
+	{"type": "shortcut_gate", "zone": "d", "pos": Vector2(1200, 0), "label": "工业-核心干道闸", "cost": 36, "axis": "v"},
+	{"type": "rich_mine", "zone": "d", "pos": Vector2(1800, 1800), "label": "核心外矿"},
+	{"type": "outpost", "zone": "d", "pos": Vector2(950, 1800), "label": "终局前站"},
 ]
 
 ## Visible toxin rectangles in zone C (world space).
@@ -267,5 +271,9 @@ func _spawn_pois() -> void:
 		poi.label_text = str(def.get("label", ""))
 		if def.has("cost"):
 			poi.gate_cost = int(def["cost"])
+		if def.has("axis"):
+			poi.gate_axis = str(def["axis"])
+		if def["type"] == "outpost":
+			poi.outpost_reward = 40
 		poi.position = def["pos"] as Vector2
 		container.add_child(poi)

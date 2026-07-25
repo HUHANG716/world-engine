@@ -47,8 +47,12 @@ func _process(delta: float) -> void:
 
 func clear_ambient() -> void:
 	for n in get_tree().get_nodes_in_group("ambient_enemies"):
-		if is_instance_valid(n):
-			n.queue_free()
+		if not is_instance_valid(n):
+			continue
+		# Keep outpost / mine event guards through beacon prepare.
+		if n.is_in_group("outpost_guards"):
+			continue
+		n.queue_free()
 
 
 func _wave_is_hot() -> bool:
