@@ -39,10 +39,9 @@ func _populate_buttons() -> void:
 		var icon := def.emoji if def.emoji != "" else "📦"
 		btn.text = "%s %s · 🔩%d" % [icon, def.display_name, def.metal_cost]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.tooltip_text = def.description
+		btn.tooltip_text = _format_detail(def)
 		var id := def.id
 		btn.pressed.connect(func() -> void: select_module(id))
-		# Insert before Detail label so detail stays at bottom
 		var detail_i := _detail.get_index() if _detail else box.get_child_count()
 		box.add_child(btn)
 		box.move_child(btn, detail_i)
@@ -60,24 +59,66 @@ func _refresh_detail() -> void:
 	if _detail == null:
 		return
 	if not _defs.has(selected_id):
-		_detail.text = "选择模块查看作用"
+		_detail.text = "选择模块查看全部数值"
 		return
-	var def: ModuleDef = _defs[selected_id]
+	_detail.text = _format_detail(_defs[selected_id] as ModuleDef)
+
+
+func _format_detail(def: ModuleDef) -> String:
 	var icon := def.emoji if def.emoji != "" else "📦"
 	var lines: PackedStringArray = [
 		"%s %s" % [icon, def.display_name],
+		"——————",
 		"🔩 造价 %d" % def.metal_cost,
-		def.description if def.description != "" else "（无说明）",
+		"❤️ 耐久 %.0f" % def.max_hp,
 	]
-	if def.energy_produce > 0.0:
-		lines.append("⚡ 产电 +%.0f/秒" % def.energy_produce)
-	if def.energy_consume > 0.0:
-		lines.append("⚡ 耗电 %.1f/秒" % def.energy_consume)
-	if def.energy_cap_bonus > 0.0:
-		lines.append("🔋 储能 +%.0f" % def.energy_cap_bonus)
-	if def.is_turret:
-		lines.append("🔫 伤害 %.0f · 射程 %.0f" % [def.turret_damage, def.turret_range])
+	if def.description != "":
+		lines.append(def.description)
+	lines.append("——————")
+	# Always show energy fields with numbers (even 0 for clarity on non-power modules)
+	lines.append("⚡ 产电 +%.1f/秒" % def.energy_produce)
+	lines.append("⚡ 待机耗电 %.1f/秒" % def.energy_consume)
+	lines.append("🔋 储能上限 +%.0f" % def.energy_cap_bonus)
 	if def.is_leg:
 		lines.append("🏃 移速 +%.0f / 条" % Balance.SPEED_PER_LEG)
-		lines.append("（基础 %.0f，当前见左上角）" % Balance.BASE_MOVE_SPEED)
-	_detail.text = "\n".join(lines)
+		lines.append("   基础移速 %.0f" % Balance.BASE_MOVE_SPEED)
+		var legs_now := _current_legs()
+		lines.append("   当前腿 %d → 移速 %.0f" % [legs_now, Balance.move_speed(legs_now)])
+		lines.append("   再造 1 条 → 移速 %.0f" % Balance.move_speed(legs_now + 1))
+	if def.is_scrap_arm:
+		lines.append("🦾 基础采集 %.1f 金属/秒" % Balance.HARVEST_RATE)
+		lines.append("🦾 有拆解臂时 ×%.1f = %.1f/秒" % [
+			Balance.SCRAP_ARM_MULTIPLIER,
+			Balance.HARVEST_RATE * Balance.SCRAP_ARM_MULTIPLIER,
+		])
+		lines.append("   采集范围 %.0f" % Balance.HARVEST_RANGE)
+	if def.is_purifier:
+		lines.append("🌱 修复 +%.1f%%/秒 / 台" % Balance.REPAIR_RATE)
+		lines.append("   需靠近信标（范围 %.0f）" % Balance.REPAIR_RANGE)
+		lines.append("   能源不足时修复速度归零")
+		lines.append("   波次阈值 %.0f%% · 准备 %.0f 秒" % [
+			Balance.WAVE_REPAIR_THRESHOLD,
+			Balance.PREPARE_TIME,
+		])
+	if def.is_turret:
+		var dps := 0.0
+		if def.turret_cooldown > 0.0:
+			dps = def.turret_damage / def.turret_cooldown
+		lines.append("🔫 单发伤害 %.0f" % def.turret_damage)
+		lines.append("🔫 射程 %.0f" % def.turret_range)
+		lines.append("⏱ 冷却 %.2f 秒" % def.turret_cooldown)
+		lines.append("⚡ 每发耗电 %.1f" % def.turret_energy_per_shot)
+		lines.append("📈 理论 DPS %.1f" % dps)
+	if def.is_core:
+		lines.append("🌍 被毁 = 本局失败")
+	return "\n".join(lines)
+
+
+func _current_legs() -> int:
+	var tree := get_tree()
+	if tree == null:
+		return 0
+	var machine := tree.get_first_node_in_group("machine") as Machine
+	if machine == null:
+		return 0
+	return machine.leg_count()

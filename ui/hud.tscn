@@ -19,8 +19,8 @@ color = Color(1, 0.15, 0.1, 1)
 modulate = Color(1, 1, 1, 0)
 
 [node name="Margin" type="MarginContainer" parent="."]
-offset_right = 360.0
-offset_bottom = 200.0
+offset_right = 420.0
+offset_bottom = 320.0
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 12
@@ -28,32 +28,19 @@ theme_override_constants/margin_bottom = 12
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
-[node name="Metal" type="Label" parent="Margin/VBox"]
+[node name="Stats" type="Label" parent="Margin/VBox"]
 layout_mode = 2
-text = "🔩 金属 0"
-
-[node name="Energy" type="Label" parent="Margin/VBox"]
-layout_mode = 2
-text = "⚡ 能源 0/0"
-
-[node name="CoreHP" type="Label" parent="Margin/VBox"]
-layout_mode = 2
-text = "🌍 核心 0/0"
-
-[node name="Repair" type="Label" parent="Margin/VBox"]
-layout_mode = 2
-text = "🌱 修复 0%"
-
-[node name="Speed" type="Label" parent="Margin/VBox"]
-layout_mode = 2
-text = "🏃 移速 0 · 腿 0"
+theme_override_font_sizes/font_size = 14
+text = "统计"
 
 [node name="Objective" type="Label" parent="Margin/VBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 15
 text = "🎯 靠近棕色废墟采集金属"
 
 [node name="WaveBanner" type="Label" parent="Margin/VBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 16
 text = ""

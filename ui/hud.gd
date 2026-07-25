@@ -1,10 +1,6 @@
 extends CanvasLayer
 
-@onready var metal_label: Label = $Margin/VBox/Metal
-@onready var energy_label: Label = $Margin/VBox/Energy
-@onready var core_label: Label = $Margin/VBox/CoreHP
-@onready var repair_label: Label = $Margin/VBox/Repair
-@onready var speed_label: Label = $Margin/VBox/Speed
+@onready var stats_label: Label = $Margin/VBox/Stats
 @onready var objective_label: Label = $Margin/VBox/Objective
 @onready var wave_label: Label = $Margin/VBox/WaveBanner
 @onready var flash_rect: ColorRect = $Flash
@@ -15,21 +11,15 @@ var _flash_tween: Tween
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("hud")
-	RunState.metal_changed.connect(_on_metal)
-	RunState.energy_changed.connect(_on_energy)
-	RunState.core_hp_changed.connect(_on_core)
-	RunState.repair_changed.connect(_on_repair)
 	wave_label.text = ""
 	if flash_rect:
 		flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		flash_rect.modulate.a = 0.0
-	_refresh()
-	_update_objective()
+	_update_all()
 
 
 func _process(_delta: float) -> void:
-	_update_objective()
-	_update_speed()
+	_update_all()
 
 
 func set_wave_banner(text: String) -> void:
@@ -49,40 +39,63 @@ func flash_wave_alert() -> void:
 	_flash_tween.tween_property(flash_rect, "modulate:a", 0.0, 0.45)
 
 
-func _refresh() -> void:
-	_on_metal(RunState.metal)
-	_on_energy(RunState.energy, RunState.energy_cap)
-	_on_core(RunState.core_hp, RunState.core_hp_max)
-	_on_repair(RunState.repair)
+func _update_all() -> void:
+	_update_stats()
+	_update_objective()
 
 
-func _on_metal(value: int) -> void:
-	metal_label.text = "🔩 金属 %d" % value
-
-
-func _on_energy(current: float, cap: float) -> void:
-	energy_label.text = "⚡ 能源 %.0f/%.0f" % [current, cap]
-
-
-func _on_core(current: float, max_hp: float) -> void:
-	core_label.text = "🌍 核心 %.0f/%.0f" % [current, max_hp]
-
-
-func _on_repair(value: float) -> void:
-	repair_label.text = "🌱 修复 %.0f%%" % value
-
-
-func _update_speed() -> void:
-	if speed_label == null:
+func _update_stats() -> void:
+	if stats_label == null:
 		return
+	var machine := _machine()
 	var legs := 0
-	var tree := get_tree()
-	if tree:
-		var machine = tree.get_first_node_in_group("machine")
-		if machine and machine.has_method("leg_count"):
-			legs = machine.leg_count()
+	var produce := 0.0
+	var consume := 0.0
+	var modules_n := 0
+	var purifiers := 0
+	var scrap_arms := 0
+	var turrets := 0
+	if machine:
+		legs = machine.leg_count()
+		produce = machine.sum_energy_produce()
+		consume = machine.sum_energy_consume()
+		modules_n = machine.modules.size()
+		purifiers = machine.grid.count_id(&"purifier")
+		scrap_arms = machine.grid.count_id(&"scrap_arm")
+		turrets = machine.grid.count_id(&"gun_turret")
+	var net := produce - consume
+	var net_sign := "+" if net >= 0.0 else ""
 	var spd := Balance.move_speed(legs)
-	speed_label.text = "🏃 移速 %.0f · 腿 %d" % [spd, legs]
+	var harvest := Balance.HARVEST_RATE
+	if scrap_arms > 0:
+		harvest *= Balance.SCRAP_ARM_MULTIPLIER
+	var repair_rate := 0.0
+	if purifiers > 0:
+		var throttle := 1.0
+		var ert := get_tree().get_first_node_in_group("energy_runtime") as EnergyRuntime
+		if ert:
+			throttle = ert.get_throttle()
+		repair_rate = Balance.REPAIR_RATE * float(purifiers) * throttle
+	var lines: PackedStringArray = [
+		"🔩 金属 %d" % RunState.metal,
+		"⚡ 能源 %.0f / %.0f" % [RunState.energy, RunState.energy_cap],
+		"   产 %.1f  耗 %.1f  净 %s%.1f/秒" % [produce, consume, net_sign, net],
+		"🌍 核心 %.0f / %.0f" % [RunState.core_hp, RunState.core_hp_max],
+		"🌱 修复 %.0f%%  (阈值 %.0f%% 触发波次)" % [RunState.repair, Balance.WAVE_REPAIR_THRESHOLD],
+		"   修复速度 %.1f%%/秒  净化器 %d" % [repair_rate, purifiers],
+		"🏃 移速 %.0f  (基础 %.0f + 腿×%.0f)" % [spd, Balance.BASE_MOVE_SPEED, Balance.SPEED_PER_LEG],
+		"   机械腿 %d" % legs,
+		"🦾 采集 %.1f 金属/秒  拆解臂 %d" % [harvest, scrap_arms],
+		"🔫 机枪塔 %d  ·  模块总数 %d" % [turrets, modules_n],
+	]
+	stats_label.text = "\n".join(lines)
+
+
+func _machine() -> Machine:
+	var tree := get_tree()
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group("machine") as Machine
 
 
 func _update_objective() -> void:
@@ -100,4 +113,6 @@ func _current_objective() -> String:
 		return "🎯 按 B 建造能源与净化器"
 	if RunState.repair <= 0.0:
 		return "🎯 到绿色信标旁启动修复"
+	if RunState.repair < Balance.WAVE_REPAIR_THRESHOLD:
+		return "🎯 修复至 %.0f%% 将触发清除波" % Balance.WAVE_REPAIR_THRESHOLD
 	return "🎯 抵御清除协议进攻"
