@@ -21,10 +21,10 @@ func _on_run_ended(won: bool) -> void:
 	visible = true
 	if panel:
 		panel.visible = true
-	title_label.text = "WORLD RESTORED" if won else "CORE DESTROYED"
+	title_label.text = "🌍 世界已修复" if won else "💥 核心损毁"
 	var mins := int(RunState.elapsed) / 60
 	var secs := int(RunState.elapsed) % 60
-	stats_label.text = "Time: %02d:%02d\nModules built: %d\nMetal spent: %d\nCore HP: %.0f" % [
+	stats_label.text = "⏱ 用时 %02d:%02d\n🔧 建造模块 %d\n🔩 消耗金属 %d\n🌍 核心耐久 %.0f" % [
 		mins,
 		secs,
 		RunState.modules_built,

@@ -42,17 +42,17 @@ theme_override_constants/separation = 16
 [node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
-text = "CORE DESTROYED"
+text = "💥 核心损毁"
 horizontal_alignment = 1
 
 [node name="Stats" type="Label" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
-text = "Time: 00:00
-Modules built: 0
-Metal spent: 0
-Core HP: 0"
+text = "⏱ 用时 00:00
+🔧 建造模块 0
+🔩 消耗金属 0
+🌍 核心耐久 0"
 horizontal_alignment = 1
 
 [node name="Restart" type="Button" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
-text = "Restart"
+text = "🔄 再来一局"

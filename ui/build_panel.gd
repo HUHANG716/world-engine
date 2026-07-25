@@ -31,7 +31,8 @@ func _populate_buttons() -> void:
 		if def == null or def.is_core:
 			continue
 		var btn := Button.new()
-		btn.text = "%s — %d metal" % [def.display_name, def.metal_cost]
+		var icon := def.emoji if def.emoji != "" else "📦"
+		btn.text = "%s %s · 🔩%d" % [icon, def.display_name, def.metal_cost]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var id := def.id
 		btn.pressed.connect(func() -> void: select_module(id))

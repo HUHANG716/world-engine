@@ -21,7 +21,9 @@ func setup(p_cell: Vector2i, p_def: ModuleDef) -> void:
 	if _label == null:
 		_label = $Label
 	_body.color = _base_color
-	_label.text = str(p_def.id).substr(0, 3)
+	_label.text = p_def.emoji if p_def.emoji != "" else "📦"
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 func refresh_damage_visual() -> void:

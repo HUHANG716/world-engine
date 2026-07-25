@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"generator"
-display_name = "Generator"
+display_name = "燃料发电机"
+emoji = "⚡"
 metal_cost = 25
 max_hp = 50.0
 energy_produce = 10.0

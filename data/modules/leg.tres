@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"leg"
-display_name = "Leg"
+display_name = "机械腿"
+emoji = "🦿"
 metal_cost = 15
 max_hp = 35.0
 is_leg = true

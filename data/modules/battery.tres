@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"battery"
-display_name = "Battery"
+display_name = "能量电池"
+emoji = "🔋"
 metal_cost = 20
 max_hp = 40.0
 energy_cap_bonus = 40.0

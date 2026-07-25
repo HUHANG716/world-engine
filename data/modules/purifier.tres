@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"purifier"
-display_name = "Purifier"
+display_name = "净化器"
+emoji = "🌿"
 metal_cost = 30
 max_hp = 45.0
 energy_consume = 3.0

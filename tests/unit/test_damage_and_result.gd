@@ -58,10 +58,10 @@ func test_result_modal_shows_on_lose() -> void:
 	assert_true(get_tree().paused)
 	var title: Label = modal.get_node("Center/Panel/Margin/VBox/Title")
 	var stats: Label = modal.get_node("Center/Panel/Margin/VBox/Stats")
-	assert_eq(title.text, "CORE DESTROYED")
+	assert_eq(title.text, "💥 核心损毁")
 	assert_string_contains(stats.text, "02:05")
-	assert_string_contains(stats.text, "Modules built: 3")
-	assert_string_contains(stats.text, "Metal spent: 40")
+	assert_string_contains(stats.text, "建造模块 3")
+	assert_string_contains(stats.text, "消耗金属 40")
 
 
 func test_result_modal_shows_on_win() -> void:
@@ -70,4 +70,4 @@ func test_result_modal_shows_on_win() -> void:
 	assert_true(modal.visible)
 	assert_true(get_tree().paused)
 	var title: Label = modal.get_node("Center/Panel/Margin/VBox/Title")
-	assert_eq(title.text, "WORLD RESTORED")
+	assert_eq(title.text, "🌍 世界已修复")

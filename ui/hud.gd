@@ -55,19 +55,19 @@ func _refresh() -> void:
 
 
 func _on_metal(value: int) -> void:
-	metal_label.text = "Metal: %d" % value
+	metal_label.text = "🔩 金属 %d" % value
 
 
 func _on_energy(current: float, cap: float) -> void:
-	energy_label.text = "Energy: %.0f/%.0f" % [current, cap]
+	energy_label.text = "⚡ 能源 %.0f/%.0f" % [current, cap]
 
 
 func _on_core(current: float, max_hp: float) -> void:
-	core_label.text = "Core HP: %.0f/%.0f" % [current, max_hp]
+	core_label.text = "🌍 核心 %.0f/%.0f" % [current, max_hp]
 
 
 func _on_repair(value: float) -> void:
-	repair_label.text = "Repair: %.0f%%" % value
+	repair_label.text = "🌱 修复 %.0f%%" % value
 
 
 func _update_objective() -> void:
@@ -79,11 +79,10 @@ func _update_objective() -> void:
 func _current_objective() -> String:
 	if RunState.run_over:
 		return ""
-	# Harvested if total metal ever held exceeds start (spent + held)
 	if RunState.metal + RunState.metal_spent <= Balance.START_METAL:
-		return "1) Harvest metal from brown wrecks"
+		return "🎯 靠近棕色废墟采集金属"
 	if RunState.modules_built <= 0:
-		return "2) Press B to build power & purifier"
+		return "🎯 按 B 建造能源与净化器"
 	if RunState.repair <= 0.0:
-		return "3) Repair at the green beacon"
-	return "4) Survive the purge wave"
+		return "🎯 到绿色信标旁启动修复"
+	return "🎯 抵御清除协议进攻"

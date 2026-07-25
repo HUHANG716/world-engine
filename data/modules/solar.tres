@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"solar"
-display_name = "Solar Panel"
+display_name = "太阳能板"
+emoji = "☀️"
 metal_cost = 15
 max_hp = 40.0
 energy_produce = 4.0

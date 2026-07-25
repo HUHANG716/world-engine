@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"core"
-display_name = "World Core"
+display_name = "世界核心"
+emoji = "🌍"
 metal_cost = 0
 max_hp = 100.0
 energy_produce = 5.0

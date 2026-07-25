@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"gun_turret"
-display_name = "Gun Turret"
+display_name = "机枪塔"
+emoji = "🔫"
 metal_cost = 25
 max_hp = 40.0
 energy_consume = 0.5

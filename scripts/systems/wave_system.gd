@@ -73,9 +73,9 @@ func _update_banner() -> void:
 	if hud == null or not hud.has_method("set_wave_banner"):
 		return
 	if logic.state == WaveLogic.State.PREPARE:
-		hud.set_wave_banner("INCOMING — %.0fs" % ceilf(logic.prepare_left))
+		hud.set_wave_banner("🚨 清除协议接近 — %.0f 秒" % ceilf(logic.prepare_left))
 	elif logic.state == WaveLogic.State.COMBAT:
-		hud.set_wave_banner("COMBAT")
+		hud.set_wave_banner("⚔️ 战斗中")
 	else:
 		hud.set_wave_banner("")
 
