@@ -128,15 +128,12 @@ func _process(delta: float) -> void:
 			elif _pending_kind == "mine":
 				_spawn_mine_guards(machine)
 			_pending_kind = ""
-	match poi_type:
-		"shortcut_gate":
-			if dist <= _interact_r:
-				_try_open_gate()
-		"outpost", "elite_cache":
-			if dist <= _interact_r or _outpost_active:
-				_tick_outpost(delta, machine)
-		"rich_mine":
-			_tick_mine(machine, dist, delta)
+	# Proximity only discovers + continues active fights. Starts require LMB try_interact.
+	if _outpost_active and poi_type in ["outpost", "elite_cache", "rich_mine"]:
+		if poi_type == "rich_mine":
+			_tick_mine_active(machine, dist, delta)
+		else:
+			_tick_outpost_active(delta)
 
 
 func _display_name() -> String:
@@ -155,40 +152,103 @@ func _display_name() -> String:
 			return "兴趣点"
 
 
-func _try_open_gate() -> void:
+func interact_radius() -> float:
+	return _interact_r
+
+
+func can_interact() -> bool:
 	if claimed:
-		return
+		return false
+	if poi_type == "rich_mine":
+		return not _mine_secured and not _outpost_spawned and _pending_kind == ""
+	if poi_type in ["outpost", "elite_cache"]:
+		return not _outpost_active and not _outpost_spawned and _pending_kind == ""
+	if poi_type == "shortcut_gate":
+		return not claimed
+	return false
+
+
+func interact_hint() -> String:
+	match poi_type:
+		"rich_mine":
+			return "肃清高危矿区"
+		"outpost":
+			return "攻占废弃站"
+		"elite_cache":
+			return "开启精英缓存（高危）"
+		"shortcut_gate":
+			return "付费开闸（%d 金属）" % gate_cost
+		_:
+			return "互动"
+
+
+## Called by CommandSystem on LMB.
+func try_interact() -> bool:
+	var machine := get_tree().get_first_node_in_group("machine") as Machine
+	if machine == null:
+		return false
+	if global_position.distance_to(machine.global_position) > _interact_r:
+		return false
+	if not can_interact():
+		return false
+	match poi_type:
+		"shortcut_gate":
+			return _try_open_gate()
+		"outpost", "elite_cache":
+			return _begin_outpost()
+		"rich_mine":
+			return _begin_mine()
+	return false
+
+
+func _try_open_gate() -> bool:
+	if claimed:
+		return false
 	if RunState.metal < gate_cost:
-		return
+		_toast("金属不足（需要 %d）" % gate_cost, Color(1.0, 0.6, 0.4))
+		return true
 	if not RunState.spend_metal(gate_cost):
-		return
+		return true
 	claimed = true
 	for b in _gate_bodies:
 		if is_instance_valid(b) and b.get_meta("gate_plug", false):
 			b.queue_free()
 	if _label:
 		_label.text = "✅"
-	_toast("🚧 捷径闸已开启（-%d 金属）· 两侧翼墙仍在" % gate_cost, Color(0.6, 1.0, 0.7))
+	_toast("🚧 捷径闸已开启（-%d 金属）" % gate_cost, Color(0.6, 1.0, 0.7))
+	return true
 
 
-func _tick_outpost(delta: float, machine: Machine) -> void:
-	if claimed:
-		return
+func _begin_outpost() -> bool:
 	var wave := get_tree().get_first_node_in_group("wave_system") as WaveSystem
 	if wave != null and wave.logic != null and wave.logic.state != WaveLogic.State.IDLE:
-		return
-	if _outpost_active:
-		if _outpost_spawned and _pending_kind == "" and _guards_cleared():
-			_claim_outpost()
-		return
+		_toast("信标波次中无法攻占", Color(1.0, 0.7, 0.4))
+		return true
 	_outpost_active = true
 	_outpost_spawned = true
 	_pending_kind = "outpost"
 	_spawn_delay = 0.85
 	if poi_type == "elite_cache":
-		_toast("📦 精英缓存启动防护！高风险高回报", Color(1.0, 0.75, 0.3))
+		_toast("📦 精英缓存启动防护！", Color(1.0, 0.75, 0.3))
 	else:
 		_toast("🏚️ 废弃站警戒！敌人正在集结…", Color(1.0, 0.55, 0.35))
+	return true
+
+
+func _begin_mine() -> bool:
+	_outpost_spawned = true
+	_outpost_active = true
+	_pending_kind = "mine"
+	_spawn_delay = 0.85
+	_toast("💰 高危矿区警戒！守卫正在接近…", Color(1.0, 0.7, 0.3))
+	return true
+
+
+func _tick_outpost_active(_delta: float) -> void:
+	if claimed:
+		return
+	if _outpost_spawned and _pending_kind == "" and _guards_cleared():
+		_claim_outpost()
 
 
 func _zone_mult() -> float:
@@ -229,17 +289,8 @@ func _spawn_outpost_guards(machine: Machine) -> void:
 		_spawn_guard(parent, machine, jobs[i], i, jobs.size())
 
 
-func _tick_mine(machine: Machine, dist: float, delta: float) -> void:
+func _tick_mine_active(machine: Machine, dist: float, delta: float) -> void:
 	if not _mine_secured:
-		if dist > _interact_r:
-			return
-		if not _outpost_spawned:
-			_outpost_spawned = true
-			_outpost_active = true
-			_pending_kind = "mine"
-			_spawn_delay = 0.85
-			_toast("💰 高危矿区警戒！守卫正在接近…", Color(1.0, 0.7, 0.3))
-			return
 		if _pending_kind == "" and _guards_cleared():
 			_secure_mine()
 		return
@@ -247,7 +298,6 @@ func _tick_mine(machine: Machine, dist: float, delta: float) -> void:
 		return
 	_mine_pressure_cd -= delta
 	if _mine_pressure_cd <= 0.0:
-		# Higher repair → more frequent ambushes while harvesting.
 		var esc := AmbientSpawnLogic.escalation(RunState.repair)
 		_mine_pressure_cd = lerpf(9.0, 4.2, esc)
 		_spawn_mine_pressure(machine)

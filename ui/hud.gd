@@ -285,6 +285,13 @@ func _update_status_strip() -> void:
 		mults.append("速×%.2f" % RunBuffs.move_mult())
 	if mults.size() > 0:
 		parts.append(" · ".join(mults))
+	var cmd := get_tree().get_first_node_in_group("command_system") as CommandSystem
+	if cmd:
+		if cmd.get_priority() != null:
+			parts.append("🎯优先锁定")
+		var pr := cmd.get_prompt()
+		if pr != "":
+			parts.append(pr)
 	_status_label.text = "  |  ".join(parts)
 
 
@@ -383,7 +390,7 @@ func _current_objective() -> String:
 	if RunState.run_over:
 		return ""
 	if RunState.metal + RunState.metal_spent <= Balance.START_METAL:
-		return "🎯 采集金属 · 探索兴趣点 💰🏚️🚧"
+		return "🎯 采集金属 · 左键互动兴趣点 · 左键点敌优先集火"
 	if RunState.modules_built <= 0:
 		return "🎯 按 B 建造能源与净化器"
 	var bs := _beacon_system()

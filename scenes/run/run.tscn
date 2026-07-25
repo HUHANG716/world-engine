@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3 uid="uid://crun0000000001"]
+[gd_scene load_steps=21 format=3 uid="uid://crun0000000001"]
 
 [ext_resource type="Script" path="res://scripts/run/run_root.gd" id="1_run"]
 [ext_resource type="PackedScene" uid="uid://cworldmap000001" path="res://scenes/run/world_map.tscn" id="2_wmap"]
@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/systems/zone_hazard_system.gd" id="17_hazard"]
 [ext_resource type="Script" path="res://scripts/systems/ambient_spawn_system.gd" id="18_ambient"]
 [ext_resource type="Script" path="res://scripts/systems/explore_fog.gd" id="19_fog"]
+[ext_resource type="Script" path="res://scripts/systems/command_system.gd" id="20_cmd"]
 
 [node name="Run" type="Node2D"]
 script = ExtResource("1_run")
@@ -60,6 +61,9 @@ script = ExtResource("18_ambient")
 
 [node name="ExploreFog" type="Node" parent="Systems"]
 script = ExtResource("19_fog")
+
+[node name="CommandSystem" type="Node" parent="Systems"]
+script = ExtResource("20_cmd")
 
 [node name="RewardSystem" type="Node" parent="Systems"]
 process_mode = 3

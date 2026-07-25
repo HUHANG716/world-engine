@@ -23,6 +23,7 @@ var _wander_dir: Vector2 = Vector2.RIGHT
 var _wander_t: float = 0.0
 ## Event spawns (mine/outpost): cannot deal damage for a short time after appear.
 var combat_grace: float = 0.0
+var _priority_marked: bool = false
 
 
 func setup(p_hp: float, p_speed: float, p_damage: float, p_interval: float, p_prefer_legs: bool = false) -> void:
@@ -46,6 +47,17 @@ func arm_event_spawn(grace: float = 1.1) -> void:
 	_aggro = true
 	combat_grace = grace
 	_attack_cd = grace
+
+
+func set_priority_marked(on: bool) -> void:
+	_priority_marked = on
+	if _emoji_label:
+		if on:
+			_emoji_label.modulate = Color(1.0, 0.9, 0.2, 1.0)
+			_emoji_label.scale = Vector2(1.35, 1.35)
+		else:
+			_emoji_label.modulate = Color.WHITE
+			_emoji_label.scale = Vector2.ONE
 
 
 func _ready() -> void:

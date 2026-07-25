@@ -56,6 +56,14 @@ func _spawn_bullet(from: Vector2, target: Node2D, damage: float, angle_offset: f
 
 
 func _nearest_enemy(from: Vector2, max_range: float, enemies: Array) -> Node2D:
+	# Priority target wins if in range.
+	var cmd := get_tree().get_first_node_in_group("command_system") as CommandSystem
+	if cmd:
+		var prio := cmd.get_priority()
+		if prio != null and is_instance_valid(prio):
+			var pd := from.distance_to(prio.global_position)
+			if pd <= max_range:
+				return prio
 	var best: Node2D = null
 	var best_d := max_range
 	for e in enemies:
