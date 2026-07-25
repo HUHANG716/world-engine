@@ -18,6 +18,8 @@ func _physics_process(delta: float) -> void:
 	if RunState.run_over or RunState.build_mode:
 		velocity = Vector2.ZERO
 		return
+	if combat_grace > 0.0:
+		combat_grace = maxf(0.0, combat_grace - delta)
 	var machine := get_tree().get_first_node_in_group("machine") as Machine
 	if machine == null:
 		return
@@ -31,16 +33,15 @@ func _physics_process(delta: float) -> void:
 	var to_target := target_pos - global_position
 	var dist := to_target.length()
 	if dist > MAX_RANGE:
-		# Close into firing band
 		velocity = to_target.normalized() * move_speed
 		move_and_slide()
 	elif dist < PREFER_MIN:
-		# Kite away
 		velocity = -to_target.normalized() * move_speed * 0.85
 		move_and_slide()
 	else:
-		# Hold and shoot
 		velocity = Vector2.ZERO
+		if combat_grace > 0.0:
+			return
 		_attack_cd -= delta
 		if _attack_cd <= 0.0:
 			_fire(target_pos)

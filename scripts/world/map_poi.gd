@@ -27,6 +27,8 @@ var _mine_secured: bool = false
 var _mine_wreck: MetalWreck
 var _mine_pressure_cd: float = 0.0
 var _interact_r: float = 110.0
+var _spawn_delay: float = -1.0
+var _pending_kind: String = ""  # "outpost" | "mine"
 
 
 func _ready() -> void:
@@ -114,13 +116,23 @@ func _process(delta: float) -> void:
 	if dist < 480.0 and not discovered:
 		discovered = true
 		_toast("发现：%s" % _display_name(), Color(0.85, 0.9, 0.5))
+	# Delayed spawn after warning toast — never pop on the player's face.
+	if _spawn_delay >= 0.0:
+		_spawn_delay -= delta
+		if _spawn_delay <= 0.0:
+			_spawn_delay = -1.0
+			if _pending_kind == "outpost":
+				_spawn_outpost_guards(machine)
+			elif _pending_kind == "mine":
+				_spawn_mine_guards(machine)
+			_pending_kind = ""
 	match poi_type:
 		"shortcut_gate":
 			if dist <= _interact_r:
 				_try_open_gate()
 		"outpost":
 			if dist <= _interact_r or _outpost_active:
-				_tick_outpost(delta)
+				_tick_outpost(delta, machine)
 		"rich_mine":
 			_tick_mine(machine, dist, delta)
 
@@ -155,23 +167,24 @@ func _try_open_gate() -> void:
 	_toast("🚧 捷径闸已开启（-%d 金属）· 两侧翼墙仍在" % gate_cost, Color(0.6, 1.0, 0.7))
 
 
-func _tick_outpost(_delta: float) -> void:
+func _tick_outpost(delta: float, machine: Machine) -> void:
 	if claimed:
 		return
 	var wave := get_tree().get_first_node_in_group("wave_system") as WaveSystem
 	if wave != null and wave.logic != null and wave.logic.state != WaveLogic.State.IDLE:
 		return
 	if _outpost_active:
-		if _outpost_spawned and _guards_cleared():
+		if _outpost_spawned and _pending_kind == "" and _guards_cleared():
 			_claim_outpost()
 		return
 	_outpost_active = true
 	_outpost_spawned = true
-	_spawn_outpost_guards()
-	_toast("🏚️ 废弃站重兵驻守！", Color(1.0, 0.55, 0.35))
+	_pending_kind = "outpost"
+	_spawn_delay = 0.85
+	_toast("🏚️ 废弃站警戒！敌人正在集结…", Color(1.0, 0.55, 0.35))
 
 
-func _spawn_outpost_guards() -> void:
+func _spawn_outpost_guards(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
@@ -183,7 +196,6 @@ func _spawn_outpost_guards() -> void:
 			zmult = 1.35
 		"d":
 			zmult = 1.55
-	# 6 units: mix of roles
 	var jobs: Array = [
 		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.2 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
 		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.2 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
@@ -192,21 +204,8 @@ func _spawn_outpost_guards() -> void:
 		{"scene": SPIT, "hp": Balance.SPITFIRE_HP * 1.1 * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false},
 		{"scene": BRUTE if zone_id in ["c", "d"] else LEECH, "hp": (Balance.BRUTE_HP if zone_id in ["c", "d"] else Balance.LEECH_HP) * zmult, "spd": (Balance.BRUTE_SPEED if zone_id in ["c", "d"] else Balance.LEECH_SPEED), "dmg": (Balance.BRUTE_DAMAGE if zone_id in ["c", "d"] else Balance.LEECH_DAMAGE) * zmult, "iv": 1.2, "legs": false},
 	]
-	var offsets := [
-		Vector2(100, 0), Vector2(-100, 30), Vector2(0, -110),
-		Vector2(130, -80), Vector2(-120, -70), Vector2(40, 120),
-	]
 	for i in jobs.size():
-		var job: Dictionary = jobs[i]
-		var e: EnemyBase = (job["scene"] as PackedScene).instantiate() as EnemyBase
-		e.setup(float(job["hp"]), float(job["spd"]), float(job["dmg"]), float(job["iv"]), bool(job["legs"]))
-		e.is_ambient = true
-		parent.add_child(e)
-		e.global_position = global_position + offsets[i]
-		e.mark_ambient()
-		e._aggro = true
-		e.add_to_group("outpost_guards")
-		e.set_meta("outpost_id", get_instance_id())
+		_spawn_guard(parent, machine, jobs[i], i, jobs.size())
 
 
 func _tick_mine(machine: Machine, dist: float, delta: float) -> void:
@@ -216,22 +215,22 @@ func _tick_mine(machine: Machine, dist: float, delta: float) -> void:
 		if not _outpost_spawned:
 			_outpost_spawned = true
 			_outpost_active = true
-			_spawn_mine_guards()
-			_toast("💰 高危矿区有守卫！先清场再采", Color(1.0, 0.7, 0.3))
+			_pending_kind = "mine"
+			_spawn_delay = 0.85
+			_toast("💰 高危矿区警戒！守卫正在接近…", Color(1.0, 0.7, 0.3))
 			return
-		if _guards_cleared():
+		if _pending_kind == "" and _guards_cleared():
 			_secure_mine()
 		return
-	# Secured: harvest pressure while nearby
 	if dist > 200.0:
 		return
 	_mine_pressure_cd -= delta
 	if _mine_pressure_cd <= 0.0:
 		_mine_pressure_cd = 9.0
-		_spawn_mine_pressure()
+		_spawn_mine_pressure(machine)
 
 
-func _spawn_mine_guards() -> void:
+func _spawn_mine_guards(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
@@ -249,18 +248,32 @@ func _spawn_mine_guards() -> void:
 	]
 	if zone_id in ["c", "d"]:
 		jobs.append({"scene": BRUTE, "hp": Balance.BRUTE_HP * 0.9 * zmult, "spd": Balance.BRUTE_SPEED, "dmg": Balance.BRUTE_DAMAGE * zmult, "iv": 1.3, "legs": false})
-	var offsets := [Vector2(90, 20), Vector2(-90, 10), Vector2(20, -100), Vector2(-40, 90), Vector2(110, -60)]
 	for i in jobs.size():
-		var job: Dictionary = jobs[i]
-		var e: EnemyBase = (job["scene"] as PackedScene).instantiate() as EnemyBase
-		e.setup(float(job["hp"]), float(job["spd"]), float(job["dmg"]), float(job["iv"]), bool(job["legs"]))
-		e.is_ambient = true
-		parent.add_child(e)
-		e.global_position = global_position + offsets[i % offsets.size()]
-		e.mark_ambient()
-		e._aggro = true
-		e.add_to_group("outpost_guards")
-		e.set_meta("outpost_id", get_instance_id())
+		_spawn_guard(parent, machine, jobs[i], i, jobs.size())
+
+
+## Spawn around the POI but never closer than ~300px to the player.
+func _spawn_away_pos(machine: Node2D, index: int, total: int) -> Vector2:
+	var away := global_position - machine.global_position
+	if away.length_squared() < 100.0:
+		away = Vector2.RIGHT.rotated(float(index) * 0.9)
+	var base_ang := away.normalized().angle()
+	var spread := (float(index) + 0.5) / float(maxi(total, 1)) - 0.5
+	var ang := base_ang + spread * PI * 1.1
+	var dist := 320.0 + float(index % 3) * 45.0
+	return machine.global_position + Vector2(cos(ang), sin(ang)) * dist
+
+
+func _spawn_guard(parent: Node, machine: Node2D, job: Dictionary, index: int, total: int) -> void:
+	var e: EnemyBase = (job["scene"] as PackedScene).instantiate() as EnemyBase
+	e.setup(float(job["hp"]), float(job["spd"]), float(job["dmg"]), float(job["iv"]), bool(job["legs"]))
+	e.is_ambient = true
+	parent.add_child(e)
+	e.global_position = _spawn_away_pos(machine, index, total)
+	e.mark_ambient()
+	e.arm_event_spawn(1.15)
+	e.add_to_group("outpost_guards")
+	e.set_meta("outpost_id", get_instance_id())
 
 
 func _secure_mine() -> void:
@@ -275,14 +288,13 @@ func _secure_mine() -> void:
 	_toast("💰 矿区肃清 · 可采集（约 55 金属，仍有增援）", Color(0.85, 0.9, 0.4))
 
 
-func _spawn_mine_pressure() -> void:
+func _spawn_mine_pressure(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
 	var wave := get_tree().get_first_node_in_group("wave_system") as WaveSystem
 	if wave != null and wave.logic != null and wave.logic.state != WaveLogic.State.IDLE:
 		return
-	# Cap pressure adds
 	var n := 0
 	for e in get_tree().get_nodes_in_group("outpost_guards"):
 		if is_instance_valid(e) and e.get_meta("outpost_id", 0) == get_instance_id():
@@ -290,17 +302,15 @@ func _spawn_mine_pressure() -> void:
 	if n >= 3:
 		return
 	var scene: PackedScene = SPIT if randf() < 0.45 else SWEEPER
-	var e2: EnemyBase = scene.instantiate() as EnemyBase
-	e2.setup(Balance.SWEEPER_HP, Balance.SWEEPER_SPEED * 1.05, Balance.SWEEPER_DAMAGE, 1.0, false)
-	if scene == SPIT:
-		e2.setup(Balance.SPITFIRE_HP * 0.9, Balance.SPITFIRE_SPEED, Balance.SPITFIRE_DAMAGE, Balance.SPITFIRE_ATTACK_INTERVAL, false)
-	e2.is_ambient = true
-	parent.add_child(e2)
-	e2.global_position = global_position + Vector2(randf_range(-140, 140), randf_range(-140, 140))
-	e2.mark_ambient()
-	e2._aggro = true
-	e2.add_to_group("outpost_guards")
-	e2.set_meta("outpost_id", get_instance_id())
+	var job := {
+		"scene": scene,
+		"hp": Balance.SWEEPER_HP if scene != SPIT else Balance.SPITFIRE_HP * 0.9,
+		"spd": Balance.SWEEPER_SPEED * 1.05 if scene != SPIT else Balance.SPITFIRE_SPEED,
+		"dmg": Balance.SWEEPER_DAMAGE if scene != SPIT else Balance.SPITFIRE_DAMAGE,
+		"iv": 1.0 if scene != SPIT else Balance.SPITFIRE_ATTACK_INTERVAL,
+		"legs": false,
+	}
+	_spawn_guard(parent, machine, job, randi() % 5, 5)
 
 
 func _guards_cleared() -> bool:

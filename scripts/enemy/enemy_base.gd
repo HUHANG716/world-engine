@@ -21,6 +21,8 @@ var _aggro: bool = false
 var _home: Vector2 = Vector2.ZERO
 var _wander_dir: Vector2 = Vector2.RIGHT
 var _wander_t: float = 0.0
+## Event spawns (mine/outpost): cannot deal damage for a short time after appear.
+var combat_grace: float = 0.0
 
 
 func setup(p_hp: float, p_speed: float, p_damage: float, p_interval: float, p_prefer_legs: bool = false) -> void:
@@ -37,6 +39,13 @@ func mark_ambient() -> void:
 	_home = global_position
 	if not is_in_group("ambient_enemies"):
 		add_to_group("ambient_enemies")
+
+
+## Call after placing event guards so they don't instantly slap the player.
+func arm_event_spawn(grace: float = 1.1) -> void:
+	_aggro = true
+	combat_grace = grace
+	_attack_cd = grace
 
 
 func _ready() -> void:
@@ -89,6 +98,8 @@ func _physics_process(delta: float) -> void:
 	if RunState.run_over or RunState.build_mode:
 		velocity = Vector2.ZERO
 		return
+	if combat_grace > 0.0:
+		combat_grace = maxf(0.0, combat_grace - delta)
 	var machine := get_tree().get_first_node_in_group("machine") as Machine
 	if machine == null:
 		return
@@ -107,6 +118,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 	else:
 		velocity = Vector2.ZERO
+		if combat_grace > 0.0:
+			return  # visible approach window — no contact damage yet
 		_attack_cd -= delta
 		if _attack_cd <= 0.0:
 			machine.apply_damage_to_cell(_target_cell, damage)
