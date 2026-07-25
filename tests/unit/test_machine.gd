@@ -1,0 +1,65 @@
+extends GutTest
+
+var machine: Machine
+
+
+func before_each() -> void:
+	RunState.reset()
+	machine = preload("res://scenes/run/machine.tscn").instantiate()
+	add_child_autofree(machine)
+	await get_tree().process_frame
+
+
+func test_starts_with_core_and_two_legs() -> void:
+	assert_eq(machine.modules.size(), 3)
+	assert_eq(machine.grid.get_id(Vector2i.ZERO), &"core")
+	assert_eq(machine.leg_count(), 2)
+	assert_true(machine.grid.has_cell(Vector2i(1, 0)))
+	assert_true(machine.grid.has_cell(Vector2i(-1, 0)))
+
+
+func test_free_start_does_not_spend_metal_or_count_built() -> void:
+	assert_eq(RunState.metal, Balance.START_METAL)
+	assert_eq(RunState.modules_built, 0)
+
+
+func test_place_module_paid_spends_metal() -> void:
+	var cost: int = machine.defs[&"solar"].metal_cost
+	var before := RunState.metal
+	assert_true(machine.place_module(Vector2i(0, 1), &"solar", false))
+	assert_eq(RunState.metal, before - cost)
+	assert_eq(RunState.modules_built, 1)
+	assert_eq(machine.grid.get_id(Vector2i(0, 1)), &"solar")
+
+
+func test_place_module_fails_without_metal() -> void:
+	RunState.metal = 0
+	assert_false(machine.place_module(Vector2i(0, 1), &"solar", false))
+	assert_false(machine.grid.has_cell(Vector2i(0, 1)))
+
+
+func test_dismantle_refunds_half_and_blocks_core() -> void:
+	assert_true(machine.place_module(Vector2i(0, 1), &"solar", false))
+	var after_place := RunState.metal
+	assert_true(machine.dismantle(Vector2i(0, 1)))
+	assert_eq(RunState.metal, after_place + int(15 * Balance.DISMANTLE_REFUND))
+	assert_false(machine.dismantle(Vector2i.ZERO))
+	assert_eq(machine.grid.get_id(Vector2i.ZERO), &"core")
+
+
+func test_battery_applies_and_undoes_energy_cap_bonus() -> void:
+	var bonus: float = machine.defs[&"battery"].energy_cap_bonus
+	assert_true(machine.place_module(Vector2i(0, 1), &"battery", true))
+	assert_almost_eq(RunState.energy_cap, Balance.START_ENERGY_CAP + bonus, 0.01)
+	assert_true(machine.dismantle(Vector2i(0, 1)))
+	assert_almost_eq(RunState.energy_cap, Balance.START_ENERGY_CAP, 0.01)
+
+
+func test_sum_energy_produce_includes_core() -> void:
+	assert_almost_eq(machine.sum_energy_produce(), 5.0, 0.01)
+
+
+func test_get_world_position_of_cell() -> void:
+	var pos: Vector2 = machine.get_world_position_of_cell(Vector2i(1, 0))
+	var expected: Vector2 = machine.global_position + Vector2(1, 0) * Balance.CELL_SIZE + Vector2(Balance.CELL_SIZE, Balance.CELL_SIZE) * 0.5
+	assert_eq(pos, expected)
