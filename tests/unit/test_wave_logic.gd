@@ -56,3 +56,30 @@ func test_should_win_only_when_repair_100_and_cleared() -> void:
 	w.notify_enemies_cleared()
 	assert_false(w.should_win(99.0))
 	assert_true(w.should_win(100.0))
+
+
+func test_reset_for_next_beacon_returns_idle() -> void:
+	var w := WaveLogic.new()
+	w.force_prepare()
+	w.tick(Balance.PREPARE_TIME)
+	w.notify_enemies_cleared()
+	w.reset_for_next_beacon()
+	assert_eq(w.state, WaveLogic.State.IDLE)
+	assert_false(w.wave_started)
+	assert_false(w.wave_cleared)
+	assert_almost_eq(w.prepare_left, 0.0, 0.01)
+	w.on_repair(Balance.WAVE_REPAIR_THRESHOLD)
+	assert_eq(w.state, WaveLogic.State.PREPARE)
+
+
+func test_scaled_sweeper_count() -> void:
+	assert_eq(WaveLogic.scaled_sweeper_count(1.0), Balance.SWEEPER_COUNT)
+	assert_eq(WaveLogic.scaled_sweeper_count(1.3), maxi(1, int(round(Balance.SWEEPER_COUNT * 1.3))))
+	assert_eq(WaveLogic.scaled_sweeper_count(0.1), 1)
+
+
+func test_scaled_cutter_count() -> void:
+	assert_eq(WaveLogic.scaled_cutter_count(1.0), Balance.CUTTER_COUNT)
+	assert_eq(WaveLogic.scaled_cutter_count(1.3), maxi(0, int(round(Balance.CUTTER_COUNT * 1.3))))
+	assert_eq(WaveLogic.scaled_cutter_count(1.5), maxi(1, int(round(Balance.CUTTER_COUNT * 1.5))))
+	assert_eq(WaveLogic.scaled_cutter_count(2.0), maxi(1, int(round(Balance.CUTTER_COUNT * 2.0))))

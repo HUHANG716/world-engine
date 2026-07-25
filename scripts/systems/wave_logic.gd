@@ -9,6 +9,17 @@ var wave_started: bool = false
 var wave_cleared: bool = false
 
 
+static func scaled_sweeper_count(power: float) -> int:
+	return maxi(1, int(round(Balance.SWEEPER_COUNT * power)))
+
+
+static func scaled_cutter_count(power: float) -> int:
+	var n := maxi(0, int(round(Balance.CUTTER_COUNT * power)))
+	if power >= 1.5:
+		n = maxi(1, n)
+	return n
+
+
 func on_repair(repair: float) -> void:
 	if state == State.IDLE and repair >= Balance.WAVE_REPAIR_THRESHOLD:
 		force_prepare()
@@ -38,6 +49,13 @@ func notify_enemies_cleared() -> void:
 	if state == State.COMBAT:
 		wave_cleared = true
 		state = State.DONE
+
+
+func reset_for_next_beacon() -> void:
+	state = State.IDLE
+	prepare_left = 0.0
+	wave_started = false
+	wave_cleared = false
 
 
 func should_win(repair: float) -> bool:
