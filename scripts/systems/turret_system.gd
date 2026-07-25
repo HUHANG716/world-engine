@@ -2,6 +2,7 @@ class_name TurretSystem
 extends Node
 
 const BULLET_SCENE := preload("res://scenes/run/bullet.tscn")
+const SCATTER_ANGLE := 0.12  # radians (~7°)
 
 var _cooldowns: Dictionary = {}  # Vector2i -> float
 
@@ -31,11 +32,17 @@ func _process(delta: float) -> void:
 			continue
 		if not energy_rt.try_spend(view.def.turret_energy_per_shot):
 			continue
-		_spawn_bullet(origin, target, view.def.turret_damage * RunBuffs.turret_damage_mult())
+		var dmg := view.def.turret_damage * RunBuffs.turret_damage_mult()
+		if view.def.id == &"scatter_turret":
+			# One energy spend, dual-shot with small angle spread.
+			_spawn_bullet(origin, target, dmg, -SCATTER_ANGLE)
+			_spawn_bullet(origin, target, dmg, SCATTER_ANGLE)
+		else:
+			_spawn_bullet(origin, target, dmg)
 		_cooldowns[cell] = view.def.turret_cooldown * RunBuffs.turret_cooldown_mult()
 
 
-func _spawn_bullet(from: Vector2, target: Node2D, damage: float) -> void:
+func _spawn_bullet(from: Vector2, target: Node2D, damage: float, angle_offset: float = 0.0) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		parent = get_parent().get_parent()
@@ -45,7 +52,7 @@ func _spawn_bullet(from: Vector2, target: Node2D, damage: float) -> void:
 	var bullet: Node2D = BULLET_SCENE.instantiate() as Node2D
 	parent.add_child(bullet)
 	if bullet.has_method("setup"):
-		bullet.call("setup", from, target, damage)
+		bullet.call("setup", from, target, damage, angle_offset)
 
 
 func _nearest_enemy(from: Vector2, max_range: float, enemies: Array) -> Node2D:

@@ -4,6 +4,7 @@ extends Node2D
 var target: Node2D
 var damage: float = 10.0
 var speed: float = 520.0
+var aim_offset: float = 0.0  # radians; used by scatter dual-shot
 var _vel: Vector2 = Vector2.RIGHT
 var _life: float = 1.2
 
@@ -12,14 +13,15 @@ var _life: float = 1.2
 @onready var _emoji: Label = $Emoji
 
 
-func setup(from: Vector2, p_target: Node2D, p_damage: float) -> void:
+func setup(from: Vector2, p_target: Node2D, p_damage: float, p_angle_offset: float = 0.0) -> void:
 	global_position = from
 	target = p_target
 	damage = p_damage
+	aim_offset = p_angle_offset
 	if is_instance_valid(target):
-		_vel = (target.global_position - from).normalized() * speed
+		_vel = (target.global_position - from).normalized().rotated(aim_offset) * speed
 	else:
-		_vel = Vector2.RIGHT * speed
+		_vel = Vector2.RIGHT.rotated(aim_offset) * speed
 	rotation = 0.0  # keep emoji upright
 
 
@@ -49,7 +51,7 @@ func _process(delta: float) -> void:
 		if dist < 14.0:
 			_hit()
 			return
-		_vel = to.normalized() * speed
+		_vel = to.normalized().rotated(aim_offset) * speed
 		if _trail:
 			_trail.rotation = _vel.angle()
 	global_position += _vel * delta
