@@ -17,6 +17,11 @@ visible = false
 color = Color(1, 0.85, 0.2, 1)
 polygon = PackedVector2Array(-3, -2, 6, 0, -3, 2)
 
+[node name="Sprite" type="Sprite2D" parent="."]
+visible = false
+texture_filter = 0
+z_index = 1
+
 [node name="Emoji" type="Label" parent="."]
 offset_left = -10.0
 offset_top = -10.0

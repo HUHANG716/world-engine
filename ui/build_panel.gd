@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const SpriteCatalog = preload("res://scripts/util/sprite_catalog.gd")
+
 var selected_id: StringName = &""
 var _defs: Dictionary = {}  # StringName -> ModuleDef
 var _detail: Label
@@ -38,6 +40,11 @@ func _populate_buttons() -> void:
 		var btn := Button.new()
 		var icon := def.emoji if def.emoji != "" else "📦"
 		btn.text = "%s %s · 🔩%d" % [icon, def.display_name, def.metal_cost]
+		var mod_tex := SpriteCatalog.module_texture(def.id)
+		if mod_tex:
+			btn.icon = mod_tex
+			btn.expand_icon = true
+			btn.custom_minimum_size = Vector2(0, 36)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.tooltip_text = _format_detail(def)
 		var id := def.id

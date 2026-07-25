@@ -9,6 +9,11 @@ script = ExtResource("1_mv")
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 32, 0, 32)
 color = Color(1, 1, 1, 0.35)
 
+[node name="Sprite" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(16, 16)
+texture_filter = 0
+
 [node name="Label" type="Label" parent="."]
 offset_right = 32.0
 offset_bottom = 32.0

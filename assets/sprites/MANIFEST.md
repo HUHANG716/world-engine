@@ -65,11 +65,21 @@ Spec asked for native 32×32 cells. Generator art is high-detail pixel-illustrat
 2. **`sweeper`** still slightly front-elevated (treads at bottom of disc) rather than pure flat orthographic.  
 3. **`bullet`** reads more like a glowing capsule/candle than a tiny tracer.  
 4. **Detail density** across modules is high — when placed on a dense grid they may compete; consider a later pass for flatter 32px redesigns drawn for that size.  
-5. **No Godot wiring** in this deliverable (sprites only).
+5. ~~**No Godot wiring**~~ — wired 2026-07-25 via `SpriteCatalog` + `ModuleView` / `EnemyBase` / `Bullet` / build panel icons.
+
+## Engine wiring
+
+| Consumer | Behavior |
+|----------|----------|
+| `scripts/util/sprite_catalog.gd` | Path resolve + nearest fit; PNG load fallback |
+| `ModuleView` | `res://assets/sprites/modules/<id>.png` in cell; emoji fallback |
+| `EnemyBase` | `sprite_kind` → `enemies/<kind>.png` |
+| `Bullet` | `fx/bullet.png` |
+| Build panel | button `icon` from module texture |
+| Project | canvas default texture filter = nearest |
 
 ## Next (optional)
 
-1. Hook `ModuleView` / enemy scenes to `Sprite2D` + these textures.  
-2. Build-panel icons reuse module sprites.  
-3. Animation sheets (`game-animation-frames`).  
-4. World tiles / UI packs (brainstorm B/C).
+1. Animation sheets (`game-animation-frames`).  
+2. World tiles / UI packs (brainstorm B/C).  
+3. Dedicated 32px redesign if dense grid needs flatter icons.
