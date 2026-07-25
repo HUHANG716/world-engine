@@ -5,16 +5,25 @@ extends CanvasLayer
 @onready var core_label: Label = $Margin/VBox/CoreHP
 @onready var repair_label: Label = $Margin/VBox/Repair
 @onready var hint_label: Label = $Margin/VBox/Hint
+@onready var wave_label: Label = $Margin/VBox/WaveBanner
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("hud")
 	RunState.metal_changed.connect(_on_metal)
 	RunState.energy_changed.connect(_on_energy)
 	RunState.core_hp_changed.connect(_on_core)
 	RunState.repair_changed.connect(_on_repair)
 	hint_label.text = "[B] Build"
+	wave_label.text = ""
 	_refresh()
+
+
+func set_wave_banner(text: String) -> void:
+	if wave_label:
+		wave_label.text = text
+
 
 
 func _refresh() -> void:

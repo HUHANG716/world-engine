@@ -12,6 +12,16 @@ func get_throttle() -> float:
 	return sim.throttle
 
 
+func try_spend(amount: float) -> bool:
+	sim.energy = RunState.energy
+	sim.cap = RunState.energy_cap
+	if not sim.try_spend(amount):
+		return false
+	RunState.energy = sim.energy
+	RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
+	return true
+
+
 func _process(delta: float) -> void:
 	if RunState.run_over or RunState.build_mode:
 		return

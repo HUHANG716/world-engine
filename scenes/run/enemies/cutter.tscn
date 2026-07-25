@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3 uid="uid://ccutter00000001"]
+
+[ext_resource type="Script" path="res://scripts/enemy/enemy_base.gd" id="1_enemy"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_cu"]
+radius = 14.0
+
+[node name="Cutter" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_enemy")
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(1, 0.55, 0.1, 1)
+polygon = PackedVector2Array(0, -16, 14, 12, -14, 12)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_cu")

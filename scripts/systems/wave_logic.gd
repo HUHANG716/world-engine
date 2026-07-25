@@ -1,0 +1,44 @@
+class_name WaveLogic
+extends RefCounted
+
+enum State { IDLE, PREPARE, COMBAT, DONE }
+
+var state: State = State.IDLE
+var prepare_left: float = 0.0
+var wave_started: bool = false
+var wave_cleared: bool = false
+
+
+func on_repair(repair: float) -> void:
+	if state == State.IDLE and repair >= Balance.WAVE_REPAIR_THRESHOLD:
+		force_prepare()
+
+
+func force_prepare() -> void:
+	if state != State.IDLE:
+		return
+	state = State.PREPARE
+	prepare_left = Balance.PREPARE_TIME
+	wave_started = true
+
+
+func tick(delta: float) -> void:
+	if state == State.PREPARE:
+		prepare_left -= delta
+		if prepare_left <= 0.0:
+			prepare_left = 0.0
+			state = State.COMBAT
+
+
+func notify_combat_spawned() -> void:
+	pass
+
+
+func notify_enemies_cleared() -> void:
+	if state == State.COMBAT:
+		wave_cleared = true
+		state = State.DONE
+
+
+func should_win(repair: float) -> bool:
+	return repair >= 100.0 and wave_cleared

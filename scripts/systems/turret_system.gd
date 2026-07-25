@@ -1,0 +1,49 @@
+class_name TurretSystem
+extends Node
+
+var _cooldowns: Dictionary = {}  # Vector2i -> float
+
+
+func _process(delta: float) -> void:
+	if RunState.run_over or RunState.build_mode:
+		return
+	var machine := get_tree().get_first_node_in_group("machine") as Machine
+	if machine == null:
+		return
+	var energy_rt := get_tree().get_first_node_in_group("energy_runtime") as EnergyRuntime
+	if energy_rt == null:
+		return
+	var enemies := get_tree().get_nodes_in_group("enemies")
+	for cell in machine.modules.keys():
+		var view: ModuleView = machine.modules[cell]
+		if view.def == null or not view.def.is_turret:
+			continue
+		var cd: float = float(_cooldowns.get(cell, 0.0))
+		cd = maxf(0.0, cd - delta)
+		_cooldowns[cell] = cd
+		if cd > 0.0:
+			continue
+		var origin := machine.get_world_position_of_cell(cell)
+		var target := _nearest_enemy(origin, view.def.turret_range, enemies)
+		if target == null:
+			continue
+		if not energy_rt.try_spend(view.def.turret_energy_per_shot):
+			continue
+		(target as EnemyBase).take_damage(view.def.turret_damage)
+		_cooldowns[cell] = view.def.turret_cooldown
+
+
+func _nearest_enemy(from: Vector2, max_range: float, enemies: Array) -> Node2D:
+	var best: Node2D = null
+	var best_d := max_range
+	for e in enemies:
+		if not is_instance_valid(e):
+			continue
+		var n := e as Node2D
+		if n == null:
+			continue
+		var d := from.distance_to(n.global_position)
+		if d <= best_d:
+			best_d = d
+			best = n
+	return best

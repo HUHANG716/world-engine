@@ -107,6 +107,61 @@ func get_world_position_of_cell(cell: Vector2i) -> Vector2:
 	return global_position + Vector2(cell) * Balance.CELL_SIZE + Vector2(Balance.CELL_SIZE, Balance.CELL_SIZE) * 0.5
 
 
+func get_nearest_module_cell(from_global: Vector2, prefer_legs: bool = false) -> Vector2i:
+	var best := Vector2i(999, 999)
+	var best_d := INF
+	if prefer_legs:
+		for cell in modules.keys():
+			var view: ModuleView = modules[cell]
+			if view.def == null or not view.def.is_leg:
+				continue
+			var d := from_global.distance_squared_to(get_world_position_of_cell(cell))
+			if d < best_d:
+				best_d = d
+				best = cell
+		if best != Vector2i(999, 999):
+			return best
+	for cell in modules.keys():
+		var d2 := from_global.distance_squared_to(get_world_position_of_cell(cell))
+		if d2 < best_d:
+			best_d = d2
+			best = cell
+	return best
+
+
+func apply_damage_to_cell(cell: Vector2i, amount: float) -> void:
+	if not modules.has(cell):
+		return
+	var view: ModuleView = modules[cell]
+	if view.def.is_core:
+		RunState.core_hp = maxf(0.0, RunState.core_hp - amount)
+		RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
+		view.hp = RunState.core_hp
+		view.refresh_damage_visual()
+		if RunState.core_hp <= 0.0:
+			RunState.end_run(false)
+		return
+	view.hp -= amount
+	view.refresh_damage_visual()
+	if view.hp <= 0.0:
+		_destroy_cell(cell)
+
+
+func _destroy_cell(cell: Vector2i) -> void:
+	var id := grid.get_id(cell)
+	if id == &"" or id == &"core":
+		return
+	grid.remove(cell)
+	var view: ModuleView = modules[cell]
+	modules.erase(cell)
+	if view.def.energy_cap_bonus != 0.0:
+		RunState.energy_cap = maxf(Balance.START_ENERGY_CAP, RunState.energy_cap - view.def.energy_cap_bonus)
+		RunState.energy = minf(RunState.energy, RunState.energy_cap)
+		RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
+	view.queue_free()
+	module_removed.emit(cell)
+
+
 func _physics_process(_delta: float) -> void:
 	if RunState.run_over or RunState.build_mode:
 		velocity = Vector2.ZERO
