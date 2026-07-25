@@ -10,6 +10,7 @@ var defs: Dictionary = {}  # StringName -> ModuleDef
 
 
 func _ready() -> void:
+	add_to_group("machine")
 	_load_defs()
 	_spawn_starting()
 	var cam := get_node_or_null("Camera2D") as Camera2D

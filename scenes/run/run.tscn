@@ -1,8 +1,11 @@
-[gd_scene load_steps=4 format=3 uid="uid://crun0000000001"]
+[gd_scene load_steps=7 format=3 uid="uid://crun0000000001"]
 
 [ext_resource type="Script" path="res://scripts/run/run_root.gd" id="1_run"]
 [ext_resource type="PackedScene" uid="uid://cwasteland00001" path="res://scenes/run/wasteland.tscn" id="2_waste"]
 [ext_resource type="PackedScene" uid="uid://cmachine0000001" path="res://scenes/run/machine.tscn" id="3_machine"]
+[ext_resource type="Script" path="res://scripts/systems/energy_runtime.gd" id="4_energy"]
+[ext_resource type="Script" path="res://scripts/systems/harvest_system.gd" id="5_harvest"]
+[ext_resource type="Script" path="res://scripts/systems/repair_system.gd" id="6_repair"]
 
 [node name="Run" type="Node2D"]
 script = ExtResource("1_run")
@@ -11,3 +14,14 @@ script = ExtResource("1_run")
 
 [node name="Machine" parent="." instance=ExtResource("3_machine")]
 position = Vector2(0, 0)
+
+[node name="Systems" type="Node" parent="."]
+
+[node name="EnergyRuntime" type="Node" parent="Systems"]
+script = ExtResource("4_energy")
+
+[node name="HarvestSystem" type="Node" parent="Systems"]
+script = ExtResource("5_harvest")
+
+[node name="RepairSystem" type="Node" parent="Systems"]
+script = ExtResource("6_repair")
