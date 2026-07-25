@@ -30,12 +30,15 @@ var _spawn_queue: Array = []
 var _stagger_cd: float = 0.0
 var _spawn_i: int = 0
 var _last_pulse_banner: float = -1.0
+var _pulse_index: int = 0
+var _pulse_plan_total: int = 0
 
 const SWEEPER_SCENE := preload("res://scenes/run/enemies/sweeper.tscn")
 const CUTTER_SCENE := preload("res://scenes/run/enemies/cutter.tscn")
 const LEECH_SCENE := preload("res://scenes/run/enemies/leech.tscn")
 const BRUTE_SCENE := preload("res://scenes/run/enemies/brute.tscn")
 const SPITFIRE_SCENE := preload("res://scenes/run/enemies/spitfire.tscn")
+const SILENCER_SCENE := preload("res://scenes/run/enemies/silencer.tscn")
 
 
 func _ready() -> void:
@@ -66,6 +69,8 @@ func _clear_spawn_state() -> void:
 	_combat_elapsed = 0.0
 	_stagger_cd = 0.0
 	_last_pulse_banner = -1.0
+	_pulse_index = 0
+	_pulse_plan_total = 0
 
 
 func _process(delta: float) -> void:
@@ -170,6 +175,8 @@ func _begin_combat_spawns() -> void:
 	_pulse_diff = _active_diff()
 	_pulse_power = float(_pulse_diff.get("power", 1.0))
 	_pulses = WaveLogic.pulse_plan(_active_zone_id()).duplicate(true)
+	_pulse_plan_total = _pulses.size()
+	_pulse_index = 0
 	_combat_elapsed = 0.0
 	_spawn_i = randi() % SPAWN_OFFSETS.size()
 	_tick_pulses_and_queue(0.0)
@@ -186,7 +193,8 @@ func _tick_pulses_and_queue(delta: float) -> void:
 			break
 		_pulses.remove_at(0)
 		var frac := float(p.get("frac", 1.0))
-		_enqueue_pulse(_pulse_power, _pulse_diff, frac)
+		_enqueue_pulse(_pulse_power, _pulse_diff, frac, _pulse_index, _pulse_plan_total)
+		_pulse_index += 1
 		if float(p.get("t", 0.0)) > 0.05:
 			_last_pulse_banner = _combat_elapsed
 			var hud := get_tree().get_first_node_in_group("hud")
@@ -201,7 +209,12 @@ func _tick_pulses_and_queue(delta: float) -> void:
 		_stagger_cd = STAGGER_INTERVAL
 
 
-func _enqueue_pulse(power: float, diff: Dictionary, fraction: float) -> void:
+func _enqueue_pulse(power: float, diff: Dictionary, fraction: float, pulse_index: int, pulse_count: int) -> void:
+	var zone := _active_zone_id()
+	var elite_kind := WaveLogic.elite_kind_for_pulse(zone, pulse_index, pulse_count)
+	var has_boss := pulse_index == pulse_count - 1 and WaveLogic.boss_on_final_pulse(zone)
+	var scale := WaveLogic.trash_scale_for_special(elite_kind != 0, has_boss)
+
 	var sweeper_n := maxi(0, int(round(float(WaveLogic.scaled_sweeper_count(power)) * fraction)))
 	if fraction >= 0.99:
 		sweeper_n = maxi(1, sweeper_n)
@@ -209,11 +222,22 @@ func _enqueue_pulse(power: float, diff: Dictionary, fraction: float) -> void:
 	if _pulses.is_empty() and fraction < 0.9 and power >= 1.5:
 		cutter_n = maxi(cutter_n, 1)  # ensure late pulse still has punch if plan ends with small frac
 	# For multi-pulse zones, mid/late pulses still get cutters when power high
-	if fraction >= 0.35 and power >= 1.5 and cutter_n == 0 and _active_zone_id() in ["c", "d"]:
+	if fraction >= 0.35 and power >= 1.5 and cutter_n == 0 and zone in ["c", "d"]:
 		cutter_n = 1
-	var leech_n := WaveLogic.leech_count(_active_zone_id(), power, fraction)
-	var brute_n := WaveLogic.brute_count(_active_zone_id(), power, fraction)
-	var spit_n := WaveLogic.spitfire_count(_active_zone_id(), power, fraction)
+	var leech_n := WaveLogic.leech_count(zone, power, fraction)
+	var brute_n := WaveLogic.brute_count(zone, power, fraction)
+	var spit_n := WaveLogic.spitfire_count(zone, power, fraction)
+
+	if scale < 1.0:
+		sweeper_n = maxi(0, int(round(float(sweeper_n) * scale)))
+		# Keep at least 1 sweeper on a full pulse when no boss is sharing the pulse budget
+		if fraction >= 0.99 and not has_boss:
+			sweeper_n = maxi(1, sweeper_n)
+		cutter_n = maxi(0, int(round(float(cutter_n) * scale)))
+		leech_n = maxi(0, int(round(float(leech_n) * scale)))
+		brute_n = maxi(0, int(round(float(brute_n) * scale)))
+		spit_n = maxi(0, int(round(float(spit_n) * scale)))
+
 	var hp_m := float(diff.get("hp", 1.0))
 	var dmg_m := float(diff.get("dmg", 1.0))
 	var spd_m := float(diff.get("spd", 1.0))
@@ -227,6 +251,9 @@ func _enqueue_pulse(power: float, diff: Dictionary, fraction: float) -> void:
 		_spawn_queue.append(_job(3, Balance.BRUTE_HP * hp_m, Balance.BRUTE_SPEED * spd_m, Balance.BRUTE_DAMAGE * dmg_m, Balance.BRUTE_ATTACK_INTERVAL, false))
 	for i in spit_n:
 		_spawn_queue.append(_job(4, Balance.SPITFIRE_HP * hp_m, Balance.SPITFIRE_SPEED * spd_m, Balance.SPITFIRE_DAMAGE * dmg_m, Balance.SPITFIRE_ATTACK_INTERVAL, false))
+	# Kind 5 silencer; kinds 6/7 deferred until caller/executor scenes exist (Tasks 5–7)
+	if elite_kind == 5:
+		_spawn_queue.append(_job(5, Balance.SILENCER_HP * hp_m, Balance.SILENCER_SPEED * spd_m, Balance.SILENCER_DAMAGE * dmg_m, Balance.SILENCER_ATTACK_INTERVAL, false))
 
 
 func _job(kind: int, hp: float, spd: float, dmg: float, interval: float, prefer_legs: bool) -> Dictionary:
@@ -263,6 +290,11 @@ func _spawn_one(job: Dictionary) -> void:
 		scene = BRUTE_SCENE
 	elif kind == 4:
 		scene = SPITFIRE_SCENE
+	elif kind == 5:
+		scene = SILENCER_SCENE
+	else:
+		if kind != 0:
+			return  # unknown / not-yet-wired kinds (6/7)
 	var e: EnemyBase = scene.instantiate() as EnemyBase
 	if e == null:
 		return
@@ -275,6 +307,11 @@ func _spawn_one(job: Dictionary) -> void:
 	)
 	parent.add_child(e)
 	e.global_position = origin + (job["offset"] as Vector2)
+	if kind == 5:
+		e.mark_elite()
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud and hud.has_method("show_toast"):
+			hud.show_toast("🔇 静默者 · 炮塔光环压制", Color(0.6, 0.85, 1.0), 1.8)
 
 
 func _update_banner() -> void:
