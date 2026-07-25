@@ -18,6 +18,7 @@ var run_over: bool = false
 var modules_built: int = 0
 var metal_spent: int = 0
 var elapsed: float = 0.0
+var completed_beacons: Array[String] = []
 
 
 func _ready() -> void:
@@ -37,6 +38,7 @@ func reset() -> void:
 	modules_built = 0
 	metal_spent = 0
 	elapsed = 0.0
+	completed_beacons.clear()
 	metal_changed.emit(metal)
 	energy_changed.emit(energy, energy_cap)
 	core_hp_changed.emit(core_hp, core_hp_max)

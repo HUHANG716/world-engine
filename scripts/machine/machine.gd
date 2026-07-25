@@ -184,7 +184,7 @@ func _physics_process(delta: float) -> void:
 		# Start only above hysteresis threshold
 		if RunState.energy >= Balance.SPRINT_START_ENERGY and _pay_sprint_cost(delta):
 			is_sprinting = true
-	velocity = dir * Balance.move_speed(leg_count(), is_sprinting) * RunBuffs.move_mult()
+	velocity = dir * Balance.move_speed(leg_count(), is_sprinting) * RunBuffs.move_mult() * MetaProgress.move_mult()
 	move_and_slide()
 
 

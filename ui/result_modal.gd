@@ -31,9 +31,12 @@ func _on_run_ended(won: bool) -> void:
 		RunState.metal_spent,
 		RunState.core_hp,
 	]
+	var gained := MetaProgress.grant_run_scrap(RunState.completed_beacons, won)
+	stats_label.text += "\n💠 废料核心 +%d（总 %d）" % [gained, MetaProgress.scrap_core]
+	if restart_button:
+		restart_button.text = "进入车间"
 
 
 func _on_restart() -> void:
 	get_tree().paused = false
-	RunState.reset()
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	get_tree().change_scene_to_file("res://ui/workshop.tscn")

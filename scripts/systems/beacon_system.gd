@@ -59,7 +59,16 @@ func on_wave_cleared_for_reward() -> void:
 
 
 func finish_reward_and_advance() -> bool:
+	# active_id is still the DONE beacon when called after on_wave_cleared_for_reward
+	var completed_id := logic.active_id
 	var done: bool = logic.finish_reward_and_advance()
+	if completed_id != "" and not RunState.completed_beacons.has(completed_id):
+		RunState.completed_beacons.append(completed_id)
+	# Sync any DONE ids (defensive if state was advanced another way)
+	for id in logic.order:
+		if logic.get_state(id) == BeaconLogic.State.DONE:
+			if not RunState.completed_beacons.has(id):
+				RunState.completed_beacons.append(id)
 	pending_reward = logic.pending_reward
 	_sync_visuals()
 	_mirror_repair()
