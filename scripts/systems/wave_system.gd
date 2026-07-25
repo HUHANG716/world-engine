@@ -39,6 +39,7 @@ const LEECH_SCENE := preload("res://scenes/run/enemies/leech.tscn")
 const BRUTE_SCENE := preload("res://scenes/run/enemies/brute.tscn")
 const SPITFIRE_SCENE := preload("res://scenes/run/enemies/spitfire.tscn")
 const SILENCER_SCENE := preload("res://scenes/run/enemies/silencer.tscn")
+const CALLER_SCENE := preload("res://scenes/run/enemies/caller.tscn")
 
 
 func _ready() -> void:
@@ -251,9 +252,11 @@ func _enqueue_pulse(power: float, diff: Dictionary, fraction: float, pulse_index
 		_spawn_queue.append(_job(3, Balance.BRUTE_HP * hp_m, Balance.BRUTE_SPEED * spd_m, Balance.BRUTE_DAMAGE * dmg_m, Balance.BRUTE_ATTACK_INTERVAL, false))
 	for i in spit_n:
 		_spawn_queue.append(_job(4, Balance.SPITFIRE_HP * hp_m, Balance.SPITFIRE_SPEED * spd_m, Balance.SPITFIRE_DAMAGE * dmg_m, Balance.SPITFIRE_ATTACK_INTERVAL, false))
-	# Kind 5 silencer; kinds 6/7 deferred until caller/executor scenes exist (Tasks 5–7)
+	# Kind 5 silencer, kind 6 caller; kind 7 deferred until executor scene (Task 6–7)
 	if elite_kind == 5:
 		_spawn_queue.append(_job(5, Balance.SILENCER_HP * hp_m, Balance.SILENCER_SPEED * spd_m, Balance.SILENCER_DAMAGE * dmg_m, Balance.SILENCER_ATTACK_INTERVAL, false))
+	elif elite_kind == 6:
+		_spawn_queue.append(_job(6, Balance.CALLER_HP * hp_m, Balance.CALLER_SPEED * spd_m, Balance.CALLER_DAMAGE * dmg_m, Balance.CALLER_ATTACK_INTERVAL, false))
 
 
 func _job(kind: int, hp: float, spd: float, dmg: float, interval: float, prefer_legs: bool) -> Dictionary:
@@ -292,9 +295,11 @@ func _spawn_one(job: Dictionary) -> void:
 		scene = SPITFIRE_SCENE
 	elif kind == 5:
 		scene = SILENCER_SCENE
+	elif kind == 6:
+		scene = CALLER_SCENE
 	else:
 		if kind != 0:
-			return  # unknown / not-yet-wired kinds (6/7)
+			return  # unknown / not-yet-wired kinds (7)
 	var e: EnemyBase = scene.instantiate() as EnemyBase
 	if e == null:
 		return
@@ -312,6 +317,11 @@ func _spawn_one(job: Dictionary) -> void:
 		var hud := get_tree().get_first_node_in_group("hud")
 		if hud and hud.has_method("show_toast"):
 			hud.show_toast("🔇 静默者 · 炮塔光环压制", Color(0.6, 0.85, 1.0), 1.8)
+	elif kind == 6:
+		e.mark_elite()
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud and hud.has_method("show_toast"):
+			hud.show_toast("📢 召集者 · 优先斩首", Color(1.0, 0.75, 0.4), 1.8)
 
 
 func _update_banner() -> void:
