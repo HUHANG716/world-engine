@@ -1,0 +1,40 @@
+[gd_scene load_steps=2 format=3 uid="uid://chud00000000001"]
+
+[ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
+
+[node name="HUD" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1_hud")
+
+[node name="Margin" type="MarginContainer" parent="."]
+offset_right = 280.0
+offset_bottom = 160.0
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Metal" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Metal: 0"
+
+[node name="Energy" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Energy: 0/0"
+
+[node name="CoreHP" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Core HP: 0/0"
+
+[node name="Repair" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Repair: 0%"
+
+[node name="Hint" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "[B] Build"
