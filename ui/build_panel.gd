@@ -4,17 +4,6 @@ var selected_id: StringName = &""
 var _defs: Dictionary = {}  # StringName -> ModuleDef
 var _detail: Label
 
-const MODULE_PATHS := [
-	"res://data/modules/solar.tres",
-	"res://data/modules/generator.tres",
-	"res://data/modules/battery.tres",
-	"res://data/modules/scrap_arm.tres",
-	"res://data/modules/purifier.tres",
-	"res://data/modules/gun_turret.tres",
-	"res://data/modules/leg.tres",
-	"res://data/modules/core.tres",
-]
-
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -30,7 +19,7 @@ func _populate_buttons() -> void:
 		if child is Button:
 			child.queue_free()
 	_defs.clear()
-	for path in MODULE_PATHS:
+	for path in ModuleCatalog.paths_for_load():
 		var def: ModuleDef = load(path)
 		if def == null or def.is_core:
 			continue

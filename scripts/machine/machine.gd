@@ -20,19 +20,10 @@ func _ready() -> void:
 
 
 func _load_defs() -> void:
-	var paths := [
-		"res://data/modules/core.tres",
-		"res://data/modules/solar.tres",
-		"res://data/modules/generator.tres",
-		"res://data/modules/battery.tres",
-		"res://data/modules/scrap_arm.tres",
-		"res://data/modules/purifier.tres",
-		"res://data/modules/gun_turret.tres",
-		"res://data/modules/leg.tres",
-	]
-	for p in paths:
+	for p in ModuleCatalog.paths_for_load():
 		var d: ModuleDef = load(p)
-		defs[d.id] = d
+		if d:
+			defs[d.id] = d
 
 
 func _spawn_starting() -> void:

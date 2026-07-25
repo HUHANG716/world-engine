@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ModuleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/modules/module_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"scatter_turret"
+display_name = "散射炮"
+emoji = "🎯"
+description = "高射速散射压迫，耗电猛"
+metal_cost = 45
+max_hp = 45.0
+energy_consume = 0.5
+is_turret = true
+turret_damage = 8.0
+turret_range = 140.0
+turret_cooldown = 0.28
+turret_energy_per_shot = 3.5
+color = Color(0.905882, 0.494118, 0.235294, 1)

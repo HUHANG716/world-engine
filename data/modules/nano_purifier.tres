@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/modules/module_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nano_purifier"
+display_name = "纳米净化器"
+emoji = "🧪"
+description = "高效修复，持续耗电"
+metal_cost = 50
+max_hp = 40.0
+energy_consume = 4.0
+is_purifier = true
+color = Color(0.2, 0.9, 0.75, 1)

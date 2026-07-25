@@ -12,6 +12,8 @@ const UNLOCK_COSTS := {
 	"unlock_buff_kinetic": 8,
 	"unlock_buff_sentinel": 10,
 	"unlock_qol_wreck_ping": 5,
+	"unlock_module_scatter": 12,
+	"unlock_module_nano": 14,
 }
 
 func _ready() -> void:

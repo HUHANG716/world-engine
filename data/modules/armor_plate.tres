@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModuleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/modules/module_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"armor_plate"
+display_name = "装甲板"
+emoji = "🧱"
+description = "厚重装甲，吸收伤害"
+metal_cost = 32
+max_hp = 90.0
+color = Color(0.584314, 0.647059, 0.65098, 1)
