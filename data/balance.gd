@@ -50,6 +50,9 @@ const LEECH_SPEED := 65.0
 const LEECH_DAMAGE := 3.0
 const LEECH_ATTACK_INTERVAL := 1.0
 const LEECH_ENERGY_DRAIN_PER_SEC := 6.0
+# Ambient (wild) aggro: enter chase / leave chase (hysteresis)
+const AMBIENT_DETECT_RANGE := 300.0
+const AMBIENT_LOSE_RANGE := 480.0
 
 # Per-beacon difficulty (count power, stat mults, prepare, hazard DPS to modules)
 # A easy tutorial → D finale spike

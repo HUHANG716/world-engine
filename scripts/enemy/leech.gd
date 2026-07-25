@@ -10,6 +10,9 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if RunState.run_over or RunState.build_mode:
 		return
+	# Only drain while actively engaged (wave always; ambient only when aggro).
+	if is_ambient and not _aggro:
+		return
 	var machine := get_tree().get_first_node_in_group("machine") as Machine
 	if machine == null:
 		return

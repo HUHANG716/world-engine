@@ -17,6 +17,10 @@ var is_ambient: bool = false
 var _attack_cd: float = 0.0
 var _target_cell: Vector2i = Vector2i(999, 999)
 var _emoji_label: Label
+var _aggro: bool = false
+var _home: Vector2 = Vector2.ZERO
+var _wander_dir: Vector2 = Vector2.RIGHT
+var _wander_t: float = 0.0
 
 
 func setup(p_hp: float, p_speed: float, p_damage: float, p_interval: float, p_prefer_legs: bool = false) -> void:
@@ -29,6 +33,8 @@ func setup(p_hp: float, p_speed: float, p_damage: float, p_interval: float, p_pr
 
 func mark_ambient() -> void:
 	is_ambient = true
+	_aggro = false
+	_home = global_position
 	if not is_in_group("ambient_enemies"):
 		add_to_group("ambient_enemies")
 
@@ -39,6 +45,7 @@ func _ready() -> void:
 		add_to_group("ambient_enemies")
 	collision_layer = 4
 	collision_mask = 0
+	_home = global_position
 	_apply_emoji_visual()
 
 
@@ -54,6 +61,8 @@ func _apply_emoji_visual() -> void:
 
 func take_damage(amount: float) -> void:
 	hp -= amount
+	if is_ambient:
+		_aggro = true
 	if _emoji_label:
 		_emoji_label.modulate = Color(1.0, 0.5, 0.5, 1.0)
 		var tw := create_tween()
@@ -71,6 +80,9 @@ func _physics_process(delta: float) -> void:
 	var machine := get_tree().get_first_node_in_group("machine") as Machine
 	if machine == null:
 		return
+	# Ambient wilds only chase inside detect range (or after being hit).
+	if is_ambient and not _update_ambient_aggro(machine, delta):
+		return
 	_target_cell = machine.get_nearest_module_cell(global_position, prefer_legs)
 	if _target_cell == Vector2i(999, 999):
 		velocity = Vector2.ZERO
@@ -87,3 +99,31 @@ func _physics_process(delta: float) -> void:
 		if _attack_cd <= 0.0:
 			machine.apply_damage_to_cell(_target_cell, damage)
 			_attack_cd = attack_interval
+
+
+## Returns true if should chase/attack machine this frame.
+func _update_ambient_aggro(machine: Machine, delta: float) -> bool:
+	var d := global_position.distance_to(machine.global_position)
+	if _aggro:
+		if d > Balance.AMBIENT_LOSE_RANGE:
+			_aggro = false
+	elif d <= Balance.AMBIENT_DETECT_RANGE:
+		_aggro = true
+	if _aggro:
+		return true
+	_idle_wander(delta)
+	return false
+
+
+func _idle_wander(delta: float) -> void:
+	_wander_t -= delta
+	if _wander_t <= 0.0:
+		_wander_t = randf_range(1.2, 2.8)
+		# Prefer drifting near spawn home so packs don't all pull to player.
+		var to_home := _home - global_position
+		if to_home.length() > 140.0:
+			_wander_dir = to_home.normalized().rotated(randf_range(-0.6, 0.6))
+		else:
+			_wander_dir = Vector2.RIGHT.rotated(randf() * TAU)
+	velocity = _wander_dir * (move_speed * 0.35)
+	move_and_slide()
