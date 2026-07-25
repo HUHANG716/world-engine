@@ -8,6 +8,7 @@ func test_mark_elite_adds_group() -> void:
 	assert_true(e.is_elite)
 	assert_true(e.is_in_group("elites"))
 	assert_false(e.is_boss)
+	assert_false(e.is_in_group("bosses"))
 
 
 func test_mark_boss_adds_group() -> void:
@@ -17,6 +18,31 @@ func test_mark_boss_adds_group() -> void:
 	assert_true(e.is_boss)
 	assert_false(e.is_elite)
 	assert_true(e.is_in_group("bosses"))
+	assert_false(e.is_in_group("elites"))
+
+
+func test_mark_boss_leaves_elites_group() -> void:
+	var e := EnemyBase.new()
+	add_child_autofree(e)
+	e.mark_elite()
+	assert_true(e.is_in_group("elites"))
+	e.mark_boss()
+	assert_true(e.is_boss)
+	assert_false(e.is_elite)
+	assert_true(e.is_in_group("bosses"))
+	assert_false(e.is_in_group("elites"))
+
+
+func test_mark_elite_leaves_bosses_group() -> void:
+	var e := EnemyBase.new()
+	add_child_autofree(e)
+	e.mark_boss()
+	assert_true(e.is_in_group("bosses"))
+	e.mark_elite()
+	assert_true(e.is_elite)
+	assert_false(e.is_boss)
+	assert_true(e.is_in_group("elites"))
+	assert_false(e.is_in_group("bosses"))
 
 
 func test_death_calls_elite_hook() -> void:

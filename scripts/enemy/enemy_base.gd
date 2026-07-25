@@ -49,6 +49,9 @@ func mark_ambient() -> void:
 
 func mark_elite() -> void:
 	is_elite = true
+	is_boss = false
+	if is_in_group("bosses"):
+		remove_from_group("bosses")
 	if not is_in_group("elites"):
 		add_to_group("elites")
 	_apply_rank_visual(1.35)
@@ -57,6 +60,8 @@ func mark_elite() -> void:
 func mark_boss() -> void:
 	is_boss = true
 	is_elite = false
+	if is_in_group("elites"):
+		remove_from_group("elites")
 	if not is_in_group("bosses"):
 		add_to_group("bosses")
 	_apply_rank_visual(1.75)
