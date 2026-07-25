@@ -1,6 +1,11 @@
 class_name Balance
 extends Object
 
+# Balance pass (Task 11): numbers left as-is — skilled run ~10-15 min feel.
+# START_METAL=40 covers solar(15)+turret(25); wrecks 8*40=320 for full build-out.
+# REPAIR_RATE 4%/s → ~17.5s to 70% with 1 purifier, faster with 2.
+# Wave: 8*8 dps peak theoretical; core 100 HP + turrets keep it survivable.
+
 const CELL_SIZE := 32.0
 const BASE_MOVE_SPEED := 120.0
 const SPEED_PER_LEG := 15.0

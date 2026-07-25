@@ -31,6 +31,8 @@ func _process(delta: float) -> void:
 	logic.on_repair(RunState.repair)
 	logic.tick(delta)
 	_update_banner()
+	if _prev_state != WaveLogic.State.PREPARE and logic.state == WaveLogic.State.PREPARE:
+		_flash_prepare_alert()
 	if _prev_state != WaveLogic.State.COMBAT and logic.state == WaveLogic.State.COMBAT:
 		_spawn_wave()
 		logic.notify_combat_spawned()
@@ -76,3 +78,9 @@ func _update_banner() -> void:
 		hud.set_wave_banner("COMBAT")
 	else:
 		hud.set_wave_banner("")
+
+
+func _flash_prepare_alert() -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_method("flash_wave_alert"):
+		hud.flash_wave_alert()
