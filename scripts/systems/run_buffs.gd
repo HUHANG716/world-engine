@@ -15,6 +15,11 @@ const BASE_BUFF_PATHS := [
 	"res://data/buffs/emergency_shield.tres",
 ]
 
+const UNLOCK_BUFFS := {
+	"unlock_buff_kinetic": "res://data/buffs/kinetic_recycle.tres",
+	"unlock_buff_sentinel": "res://data/buffs/sentinel_matrix.tres",
+}
+
 var owned_ids: Array[StringName] = []
 var _taken_exclusive: Dictionary = {}  # id -> true
 var _harvest_bonus: float = 0.0
@@ -30,25 +35,42 @@ var core_shield: float = 0.0
 var metal_add_callback: Callable = Callable()
 
 
-func load_base_pool_entries() -> Array:
+func load_pool_entries() -> Array:
 	var out: Array = []
+	# base paths always
 	for path in BASE_BUFF_PATHS:
-		var def: BuffDef = load(path)
-		if def == null:
-			continue
-		if not can_offer(def.id):
-			continue
-		var w := 60.0
-		if def.rarity == BuffDef.Rarity.RARE:
-			w = 30.0
-		elif def.rarity == BuffDef.Rarity.EPIC:
-			w = 10.0
-		out.append({"id": def.id, "rarity": int(def.rarity), "weight": w, "def": def})
+		_append_pool_entry(out, path)
+	for key in UNLOCK_BUFFS:
+		if MetaProgress.is_unlocked(StringName(key)):
+			_append_pool_entry(out, UNLOCK_BUFFS[key])
 	return out
+
+
+func load_base_pool_entries() -> Array:
+	return load_pool_entries()
+
+
+func _append_pool_entry(out: Array, path: String) -> void:
+	var def: BuffDef = load(path)
+	if def == null:
+		return
+	if not can_offer(def.id):
+		return
+	var w := 60.0
+	if def.rarity == BuffDef.Rarity.RARE:
+		w = 30.0
+	elif def.rarity == BuffDef.Rarity.EPIC:
+		w = 10.0
+	out.append({"id": def.id, "rarity": int(def.rarity), "weight": w, "def": def})
 
 
 func get_def(id: StringName) -> BuffDef:
 	for path in BASE_BUFF_PATHS:
+		var def: BuffDef = load(path)
+		if def and def.id == id:
+			return def
+	for key in UNLOCK_BUFFS:
+		var path: String = UNLOCK_BUFFS[key]
 		var def: BuffDef = load(path)
 		if def and def.id == id:
 			return def

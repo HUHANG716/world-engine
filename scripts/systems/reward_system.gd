@@ -45,7 +45,7 @@ func _process(_delta: float) -> void:
 func _open_pick() -> void:
 	_showing = true
 	get_tree().paused = true
-	var entries := RunBuffs.load_base_pool_entries()
+	var entries := RunBuffs.load_pool_entries()
 	var ids := BuffOfferLogic.pick_three(entries)
 	var defs: Array[BuffDef] = []
 	for id in ids:

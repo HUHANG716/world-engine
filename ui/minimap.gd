@@ -76,6 +76,19 @@ func _draw() -> void:
 				if rect.has_point(ep):
 					draw_circle(ep, 2.0, Color(1.0, 0.25, 0.2, 0.9))
 
+	# Wrecks — brighter / larger when unlock_qol_wreck_ping is unlocked
+	var wreck_ping := MetaProgress.is_unlocked(&"unlock_qol_wreck_ping")
+	var wreck_r := 3.5 if wreck_ping else 2.0
+	var wreck_col := Color(0.95, 0.65, 0.25, 0.95) if wreck_ping else Color(0.55, 0.4, 0.25, 0.55)
+	if tree:
+		for w in tree.get_nodes_in_group("metal_wrecks"):
+			if w is Node2D and is_instance_valid(w):
+				var wp := _world_to_map((w as Node2D).global_position)
+				if rect.has_point(wp):
+					if wreck_ping:
+						draw_circle(wp, wreck_r + 1.5, Color(1.0, 0.85, 0.3, 0.35))
+					draw_circle(wp, wreck_r, wreck_col)
+
 	# Player
 	var machine := _machine()
 	if machine:

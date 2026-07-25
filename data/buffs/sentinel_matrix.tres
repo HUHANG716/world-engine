@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuffDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buff_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sentinel_matrix"
+rarity = 2
+display_name = "哨兵矩阵"
+emoji = "🛰️"
+description = "炮塔伤害 +15%，核心护盾 +15"
+effect = {
+"turret_damage_mult": 1.15,
+"core_shield_flat": 15.0
+}
