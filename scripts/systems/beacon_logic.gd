@@ -5,6 +5,7 @@ enum State { LOCKED, ACTIVE, COMBAT, DONE }
 
 var order: PackedStringArray = []
 var active_id: String = ""
+var pending_reward: bool = false
 var _repair: Dictionary = {}
 var _state: Dictionary = {}
 var _power: Dictionary = {}
@@ -15,6 +16,8 @@ func setup(ids: Array, powers: Array = []) -> void:
 	_repair.clear()
 	_state.clear()
 	_power.clear()
+	pending_reward = false
+	active_id = ""
 	for i in ids.size():
 		var id := str(ids[i])
 		order.append(id)
@@ -76,3 +79,24 @@ func completed_count() -> int:
 
 func all_done() -> bool:
 	return order.size() > 0 and completed_count() == order.size()
+
+
+func on_wave_cleared_for_reward() -> void:
+	if active_id == "":
+		return
+	_repair[active_id] = 100.0
+	_state[active_id] = State.DONE
+	pending_reward = true
+
+
+func finish_reward_and_advance() -> bool:
+	pending_reward = false
+	if active_id == "":
+		return all_done()
+	var idx := order.find(active_id)
+	if idx >= 0 and idx + 1 < order.size():
+		active_id = order[idx + 1]
+		_state[active_id] = State.ACTIVE
+	else:
+		active_id = ""
+	return all_done()

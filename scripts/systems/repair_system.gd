@@ -15,10 +15,14 @@ func _process(delta: float) -> void:
 	var purifiers := machine.grid.count_id(&"purifier")
 	if purifiers <= 0:
 		return
-	var rp := get_tree().get_first_node_in_group("repair_point") as Node2D
-	if rp == null:
+	var beacon_system := get_tree().get_first_node_in_group("beacon_system") as BeaconSystem
+	if beacon_system == null:
 		return
-	if machine.global_position.distance_to(rp.global_position) > Balance.REPAIR_RANGE:
+	var logic := beacon_system.get_logic()
+	if logic.active_id == "" or logic.get_state(logic.active_id) != BeaconLogic.State.ACTIVE:
+		return
+	var target := beacon_system.get_active_world_position()
+	if machine.global_position.distance_to(target) > Balance.REPAIR_RANGE:
 		return
 	var energy_rt := get_tree().get_first_node_in_group("energy_runtime") as EnergyRuntime
 	var throttle := 1.0
@@ -26,5 +30,7 @@ func _process(delta: float) -> void:
 		throttle = energy_rt.get_throttle()
 	if throttle <= 0.0:
 		return
-	RunState.repair = compute_repair(RunState.repair, purifiers, delta, throttle)
+	var amount := Balance.REPAIR_RATE * float(purifiers) * delta * throttle
+	logic.add_repair(amount)
+	RunState.repair = logic.get_active_repair()
 	RunState.repair_changed.emit(RunState.repair)
