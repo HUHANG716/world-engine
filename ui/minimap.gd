@@ -89,6 +89,19 @@ func _draw() -> void:
 						draw_circle(wp, wreck_r + 1.5, Color(1.0, 0.85, 0.3, 0.35))
 					draw_circle(wp, wreck_r, wreck_col)
 
+	# Discovered POIs only
+	if tree:
+		for p in tree.get_nodes_in_group("map_pois"):
+			if not is_instance_valid(p):
+				continue
+			if not p.get("discovered"):
+				continue
+			var pp := _world_to_map((p as Node2D).global_position)
+			if rect.has_point(pp):
+				var claimed: bool = bool(p.get("claimed"))
+				var col := Color(0.4, 0.9, 0.5, 0.95) if claimed else Color(1.0, 0.9, 0.35, 0.95)
+				draw_circle(pp, 3.5, col)
+
 	# Player
 	var machine := _machine()
 	if machine:

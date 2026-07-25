@@ -1,6 +1,6 @@
 class_name ZoneHazardSystem
 extends Node
-## Applies light damage in contaminated / finale zones while machine is present.
+## Spatial toxin pads (zone C) + light zone-wide hazard for C/D.
 
 
 func _ready() -> void:
@@ -13,17 +13,26 @@ func _process(delta: float) -> void:
 	var machine := get_tree().get_first_node_in_group("machine") as Machine
 	if machine == null:
 		return
-	var zone_id := _zone_at(machine.global_position)
-	var diff := Balance.zone_diff(zone_id)
-	var hazard := float(diff.get("hazard", 0.0))
-	if hazard <= 0.0:
+	var dps := _hazard_dps_at(machine.global_position)
+	if dps <= 0.0:
 		return
-	# Damage a random non-empty module slowly
 	var cells: Array = machine.modules.keys()
 	if cells.is_empty():
 		return
 	var cell: Vector2i = cells[randi() % cells.size()]
-	machine.apply_damage_to_cell(cell, hazard * delta)
+	machine.apply_damage_to_cell(cell, dps * delta)
+
+
+func _hazard_dps_at(pos: Vector2) -> float:
+	# Visible toxin pads hit harder than ambient zone haze.
+	var map := get_tree().get_first_node_in_group("world_map") as WorldMap
+	if map:
+		for r in map.get_toxin_rects():
+			if r.has_point(pos):
+				return 7.5
+	var zone_id := _zone_at(pos)
+	var diff := Balance.zone_diff(zone_id)
+	return float(diff.get("hazard", 0.0))
 
 
 func _zone_at(pos: Vector2) -> String:

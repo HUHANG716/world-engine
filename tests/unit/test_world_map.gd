@@ -44,21 +44,33 @@ func test_wrecks_per_zone_near_centers() -> void:
 	await get_tree().process_frame
 	var wrecks := wm.get_tree().get_nodes_in_group("metal_wrecks")
 	assert_gte(wrecks.size(), 18)
-	assert_lte(wrecks.size(), 28)
+	assert_lte(wrecks.size(), 45)
 	var centers := [
 		Vector2(-1200, -1200),
 		Vector2(1200, -1200),
 		Vector2(-1200, 1200),
 		Vector2(1200, 1200),
 	]
+	# Zone-table wrecks only (name MetalWreck*); POI rich-mine wrecks may sit far out.
 	for n in wrecks:
 		var w := n as Node2D
+		if not str(w.name).begins_with("MetalWreck"):
+			continue
 		var near := false
 		for c in centers:
-			if w.global_position.distance_to(c) < 900.0 and w.global_position.distance_to(c) > 40.0:
+			if w.global_position.distance_to(c) < 1200.0 and w.global_position.distance_to(c) > 40.0:
 				near = true
 				break
-		assert_true(near, "wreck should be near a zone center but not on beacon")
+		assert_true(near, "zone wreck should be near a zone center but not on beacon")
+
+
+func test_world_map_has_pois_and_toxin() -> void:
+	var wm: WorldMap = preload("res://scenes/run/world_map.tscn").instantiate() as WorldMap
+	add_child_autofree(wm)
+	await get_tree().process_frame
+	var pois := wm.get_tree().get_nodes_in_group("map_pois")
+	assert_gte(pois.size(), 8)
+	assert_gte(wm.get_toxin_rects().size(), 2)
 
 
 func test_run_includes_world_map_before_machine() -> void:
