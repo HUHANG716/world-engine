@@ -89,16 +89,7 @@ func _draw() -> void:
 			var tip := mp + dir * 8.0
 			draw_line(mp, tip, Color(1, 1, 1, 0.9), 2.0)
 
-	# Legend corner
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(6, size.y - 6),
-		"地图",
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		12,
-		Color(1, 1, 1, 0.55)
-	)
+
 
 
 func _world_to_map(world: Vector2) -> Vector2:
