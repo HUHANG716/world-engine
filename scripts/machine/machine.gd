@@ -126,12 +126,20 @@ func apply_damage_to_cell(cell: Vector2i, amount: float) -> void:
 	amount *= RunBuffs.damage_taken_mult()
 	var view: ModuleView = modules[cell]
 	if view.def.is_core:
+		var before_shield := RunBuffs.core_shield
 		amount = RunBuffs.absorb_core_damage(amount)
+		if before_shield > 0.0 and RunBuffs.core_shield < before_shield and amount <= 0.0:
+			var hud_s := get_tree().get_first_node_in_group("hud")
+			if hud_s and hud_s.has_method("show_toast"):
+				hud_s.show_toast("🛡️ 护盾吸收伤害  剩余 %.0f" % RunBuffs.core_shield, Color(0.6, 0.85, 1.0), 0.9)
 		if RunState.core_hp - amount <= 0.0 and RunBuffs.try_last_stand():
 			RunState.core_hp = 25.0
 			RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
 			view.hp = RunState.core_hp
 			view.refresh_damage_visual()
+			var hud := get_tree().get_first_node_in_group("hud")
+			if hud and hud.has_method("flash_last_stand"):
+				hud.flash_last_stand()
 			return
 		RunState.core_hp = maxf(0.0, RunState.core_hp - amount)
 		RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)

@@ -64,6 +64,10 @@ func choose(id: StringName) -> void:
 	var def := RunBuffs.get_def(id)
 	if def:
 		RunBuffs.apply_buff_def(def)
+		var hud := get_tree().get_first_node_in_group("hud")
+		if hud and hud.has_method("show_toast"):
+			var icon := def.emoji if def.emoji != "" else "✨"
+			hud.show_toast("%s 获得：%s" % [icon, def.display_name], Color(0.85, 1.0, 0.55), 1.8)
 	var panel := _reward_panel()
 	if panel and panel.has_method("hide_panel"):
 		panel.hide_panel()

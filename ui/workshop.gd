@@ -70,6 +70,15 @@ func _build_ui() -> void:
 	_sc_label.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(_sc_label)
 
+	var sc_help := Label.new()
+	sc_help.text = "💠 Scrap Core（废料核心）= 跨局货币。每局打信标/通关结算获得，用来买升级与解锁。\n局内金属 🔩 只用于当次建造，不会带回车间。"
+	sc_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sc_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sc_help.add_theme_font_size_override("font_size", 13)
+	sc_help.add_theme_color_override("font_color", Color(0.75, 0.78, 0.85))
+	sc_help.custom_minimum_size = Vector2(480, 0)
+	vbox.add_child(sc_help)
+
 	var spacer1 := Control.new()
 	spacer1.custom_minimum_size = Vector2(0, 8)
 	vbox.add_child(spacer1)
