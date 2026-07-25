@@ -1,17 +1,17 @@
 class_name WorldMap
 extends Node2D
 
-const MAP_HALF := 2500.0
+const MAP_HALF := 3000.0
 const WALL_THICKNESS := 40.0
 const WALL_COLOR := Color("1A252F")
 const PATH_COLOR := Color(0.35, 0.38, 0.32, 0.55)
 const TOXIN_COLOR := Color(0.35, 0.75, 0.25, 0.28)
 
 const ZONES: Array[Dictionary] = [
-	{"id": "a", "name": "荒原", "display": "荒原信标", "center": Vector2(-1200, -1200), "color": Color("2C3E50"), "wrecks": 6, "wreck_metal": 26.0},
-	{"id": "b", "name": "工业", "display": "工业信标", "center": Vector2(1200, -1200), "color": Color("4A3728"), "wrecks": 8, "wreck_metal": 34.0},
-	{"id": "c", "name": "污染", "display": "污染信标", "center": Vector2(-1200, 1200), "color": Color("3D2E4A"), "wrecks": 6, "wreck_metal": 28.0},
-	{"id": "d", "name": "修复核", "display": "核心信标", "center": Vector2(1200, 1200), "color": Color("3D4A2E"), "wrecks": 5, "wreck_metal": 32.0},
+	{"id": "a", "name": "荒原", "display": "荒原信标", "center": Vector2(-1200, -1200), "color": Color("2C3E50"), "wrecks": 7, "wreck_metal": 26.0},
+	{"id": "b", "name": "工业", "display": "工业信标", "center": Vector2(1200, -1200), "color": Color("4A3728"), "wrecks": 9, "wreck_metal": 34.0},
+	{"id": "c", "name": "污染", "display": "污染信标", "center": Vector2(-1200, 1200), "color": Color("3D2E4A"), "wrecks": 7, "wreck_metal": 28.0},
+	{"id": "d", "name": "修复核", "display": "核心信标", "center": Vector2(1200, 1200), "color": Color("3D4A2E"), "wrecks": 6, "wreck_metal": 32.0},
 ]
 
 ## Farther spread so exploration walks longer.
@@ -28,32 +28,38 @@ const WRECK_OFFSETS: Array[Vector2] = [
 	Vector2(-560, 300),
 	Vector2(340, 420),
 	Vector2(-400, -450),
+	Vector2(780, 200),
+	Vector2(-720, -360),
+	Vector2(200, 700),
+	Vector2(-300, 720),
 ]
 
-## Interest points. Gates sit on main path strips so detours are long.
-## gate axis: h = vertical wall on E-W path; v = horizontal wall on N-S path.
+## Interest points. Gates on main path strips. Elite = high risk/reward.
 const POI_DEFS: Array[Dictionary] = [
-	{"type": "rich_mine", "zone": "a", "pos": Vector2(-1850, -1850), "label": "荒原高危矿"},
-	{"type": "outpost", "zone": "a", "pos": Vector2(-950, -1800), "label": "前哨废站"},
-	# A↔B path (y=-1200)
+	{"type": "rich_mine", "zone": "a", "pos": Vector2(-2200, -2200), "label": "荒原高危矿"},
+	{"type": "outpost", "zone": "a", "pos": Vector2(-1000, -2100), "label": "前哨废站"},
+	{"type": "elite_cache", "zone": "a", "pos": Vector2(-2100, -900), "label": "荒原机密箱", "reward": 55},
 	{"type": "shortcut_gate", "zone": "b", "pos": Vector2(0, -1200), "label": "荒原-工业干道闸", "cost": 28, "axis": "h"},
-	{"type": "rich_mine", "zone": "b", "pos": Vector2(1850, -1650), "label": "工业高产堆"},
-	{"type": "outpost", "zone": "b", "pos": Vector2(1750, -850), "label": "锈蚀车间"},
-	# A↔C path (x=-1200)
+	{"type": "rich_mine", "zone": "b", "pos": Vector2(2200, -1900), "label": "工业高产堆"},
+	{"type": "outpost", "zone": "b", "pos": Vector2(2000, -900), "label": "锈蚀车间"},
+	{"type": "elite_cache", "zone": "b", "pos": Vector2(2100, -400), "label": "工业黑库", "reward": 65},
 	{"type": "shortcut_gate", "zone": "c", "pos": Vector2(-1200, 0), "label": "荒原-污染干道闸", "cost": 32, "axis": "v"},
-	{"type": "rich_mine", "zone": "c", "pos": Vector2(-1850, 1750), "label": "污染矿脉"},
-	{"type": "outpost", "zone": "c", "pos": Vector2(-750, 1750), "label": "毒雾哨所"},
-	# B↔D path (x=1200)
+	{"type": "rich_mine", "zone": "c", "pos": Vector2(-2200, 2100), "label": "污染矿脉"},
+	{"type": "outpost", "zone": "c", "pos": Vector2(-800, 2100), "label": "毒雾哨所"},
+	{"type": "elite_cache", "zone": "c", "pos": Vector2(-2100, 900), "label": "污染禁品库", "reward": 70},
 	{"type": "shortcut_gate", "zone": "d", "pos": Vector2(1200, 0), "label": "工业-核心干道闸", "cost": 36, "axis": "v"},
-	{"type": "rich_mine", "zone": "d", "pos": Vector2(1800, 1800), "label": "核心外矿"},
-	{"type": "outpost", "zone": "d", "pos": Vector2(950, 1800), "label": "终局前站"},
+	{"type": "rich_mine", "zone": "d", "pos": Vector2(2200, 2100), "label": "核心外矿"},
+	{"type": "outpost", "zone": "d", "pos": Vector2(1000, 2150), "label": "终局前站"},
+	{"type": "elite_cache", "zone": "d", "pos": Vector2(2100, 900), "label": "终局协议箱", "reward": 80},
 ]
 
 ## Visible toxin rectangles in zone C (world space).
 const TOXIN_RECTS: Array[Rect2] = [
-	Rect2(-2000, 900, 420, 380),
-	Rect2(-1100, 1500, 360, 420),
-	Rect2(-1600, 600, 280, 260),
+	Rect2(-2300, 900, 480, 400),
+	Rect2(-1100, 1600, 400, 450),
+	Rect2(-1800, 500, 320, 280),
+	Rect2(-900, 900, 260, 300),
+	Rect2(-2000, 1800, 360, 280),
 ]
 
 
@@ -161,22 +167,25 @@ func _add_zone_structure() -> void:
 	props.name = "ZoneProps"
 	props.z_index = -8
 	add_child(props)
-	# Industrial corridors (zone B) — longer maze
+	# Industrial corridors (zone B) — denser maze
 	var b := Vector2(1200, -1200)
-	_add_prop_block(props, b + Vector2(-280, -120), Vector2(40, 520), Color(0.25, 0.18, 0.12, 0.95))
-	_add_prop_block(props, b + Vector2(280, 80), Vector2(40, 480), Color(0.25, 0.18, 0.12, 0.95))
-	_add_prop_block(props, b + Vector2(0, -320), Vector2(420, 36), Color(0.28, 0.2, 0.12, 0.95))
-	_add_prop_block(props, b + Vector2(40, 300), Vector2(400, 36), Color(0.28, 0.2, 0.12, 0.95))
-	_add_prop_block(props, b + Vector2(-80, -20), Vector2(200, 32), Color(0.3, 0.22, 0.14, 0.95))
-	# Wasteland A: open markers only (no solids) — contrast with B
+	_add_prop_block(props, b + Vector2(-300, -80), Vector2(40, 600), Color(0.25, 0.18, 0.12, 0.95))
+	_add_prop_block(props, b + Vector2(300, 40), Vector2(40, 560), Color(0.25, 0.18, 0.12, 0.95))
+	_add_prop_block(props, b + Vector2(0, -360), Vector2(480, 36), Color(0.28, 0.2, 0.12, 0.95))
+	_add_prop_block(props, b + Vector2(60, 340), Vector2(460, 36), Color(0.28, 0.2, 0.12, 0.95))
+	_add_prop_block(props, b + Vector2(-100, -20), Vector2(240, 32), Color(0.3, 0.22, 0.14, 0.95))
+	_add_prop_block(props, b + Vector2(160, 160), Vector2(36, 200), Color(0.28, 0.2, 0.12, 0.95))
+	# Wasteland A: open markers only
 	var a := Vector2(-1200, -1200)
-	_add_prop_block(props, a + Vector2(0, -500), Vector2(90, 14), Color(0.4, 0.45, 0.5, 0.35), false)
-	# Finale ring markers (zone D)
+	_add_prop_block(props, a + Vector2(0, -560), Vector2(100, 14), Color(0.4, 0.45, 0.5, 0.35), false)
+	_add_prop_block(props, a + Vector2(-500, 0), Vector2(14, 100), Color(0.4, 0.45, 0.5, 0.3), false)
+	# Finale D: ring + chokepoint stubs (solid gaps to force approach choice)
 	var d := Vector2(1200, 1200)
 	for ang in [0.0, PI * 0.5, PI, PI * 1.5]:
-		var p := d + Vector2(cos(ang), sin(ang)) * 380.0
-		_add_prop_block(props, p, Vector2(90, 20), Color(0.35, 0.45, 0.25, 0.75), false)
-		_add_prop_block(props, p + Vector2(cos(ang), sin(ang)) * 60.0, Vector2(40, 40), Color(0.4, 0.5, 0.28, 0.4), false)
+		var p := d + Vector2(cos(ang), sin(ang)) * 420.0
+		_add_prop_block(props, p, Vector2(100, 22), Color(0.35, 0.45, 0.25, 0.8), false)
+		var side := Vector2(-sin(ang), cos(ang)) * 90.0
+		_add_prop_block(props, p + side, Vector2(28, 120), Color(0.32, 0.4, 0.22, 0.9), true)
 
 
 func _add_prop_block(parent: Node2D, pos: Vector2, size: Vector2, color: Color, solid: bool = true) -> void:
@@ -280,5 +289,7 @@ func _spawn_pois() -> void:
 			poi.gate_axis = str(def["axis"])
 		if def["type"] == "outpost":
 			poi.outpost_reward = 40
+		if def["type"] == "elite_cache":
+			poi.outpost_reward = int(def.get("reward", 60))
 		poi.position = def["pos"] as Vector2
 		container.add_child(poi)

@@ -1,6 +1,6 @@
 class_name MapPoi
 extends Area2D
-## Map interest point: rich_mine | outpost | shortcut_gate
+## Map interest point: rich_mine | outpost | shortcut_gate | elite_cache
 
 const EmojiVisual = preload("res://scripts/util/emoji_visual.gd")
 const SWEEPER := preload("res://scenes/run/enemies/sweeper.tscn")
@@ -50,6 +50,8 @@ func _build_visual() -> void:
 			emoji = "💰"
 		"outpost":
 			emoji = "🏚️"
+		"elite_cache":
+			emoji = "📦"
 		"shortcut_gate":
 			emoji = "🚧"
 	add_child(EmojiVisual.make_soft_pad(22.0, Color(0.2, 0.25, 0.15, 0.5)))
@@ -130,7 +132,7 @@ func _process(delta: float) -> void:
 		"shortcut_gate":
 			if dist <= _interact_r:
 				_try_open_gate()
-		"outpost":
+		"outpost", "elite_cache":
 			if dist <= _interact_r or _outpost_active:
 				_tick_outpost(delta, machine)
 		"rich_mine":
@@ -145,6 +147,8 @@ func _display_name() -> String:
 			return "高危矿堆"
 		"outpost":
 			return "废弃站"
+		"elite_cache":
+			return "精英缓存"
 		"shortcut_gate":
 			return "捷径闸"
 		_:
@@ -181,13 +185,13 @@ func _tick_outpost(delta: float, machine: Machine) -> void:
 	_outpost_spawned = true
 	_pending_kind = "outpost"
 	_spawn_delay = 0.85
-	_toast("🏚️ 废弃站警戒！敌人正在集结…", Color(1.0, 0.55, 0.35))
+	if poi_type == "elite_cache":
+		_toast("📦 精英缓存启动防护！高风险高回报", Color(1.0, 0.75, 0.3))
+	else:
+		_toast("🏚️ 废弃站警戒！敌人正在集结…", Color(1.0, 0.55, 0.35))
 
 
-func _spawn_outpost_guards(machine: Machine) -> void:
-	var parent := get_tree().current_scene
-	if parent == null:
-		return
+func _zone_mult() -> float:
 	var zmult := 1.0
 	match zone_id:
 		"b":
@@ -196,14 +200,31 @@ func _spawn_outpost_guards(machine: Machine) -> void:
 			zmult = 1.35
 		"d":
 			zmult = 1.55
+	# Active beacon repair escalates event fights.
+	zmult *= 1.0 + AmbientSpawnLogic.escalation(RunState.repair) * 0.45
+	return zmult
+
+
+func _spawn_outpost_guards(machine: Machine) -> void:
+	var parent := get_tree().current_scene
+	if parent == null:
+		return
+	var zmult := _zone_mult()
+	var elite := poi_type == "elite_cache"
 	var jobs: Array = [
 		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.2 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
 		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.2 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
 		{"scene": CUTTER, "hp": Balance.CUTTER_HP * 1.15 * zmult, "spd": Balance.CUTTER_SPEED, "dmg": Balance.CUTTER_DAMAGE * zmult, "iv": Balance.CUTTER_ATTACK_INTERVAL, "legs": true},
 		{"scene": SPIT, "hp": Balance.SPITFIRE_HP * 1.1 * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false},
 		{"scene": SPIT, "hp": Balance.SPITFIRE_HP * 1.1 * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false},
-		{"scene": BRUTE if zone_id in ["c", "d"] else LEECH, "hp": (Balance.BRUTE_HP if zone_id in ["c", "d"] else Balance.LEECH_HP) * zmult, "spd": (Balance.BRUTE_SPEED if zone_id in ["c", "d"] else Balance.LEECH_SPEED), "dmg": (Balance.BRUTE_DAMAGE if zone_id in ["c", "d"] else Balance.LEECH_DAMAGE) * zmult, "iv": 1.2, "legs": false},
+		{"scene": BRUTE if zone_id in ["c", "d"] or elite else LEECH, "hp": (Balance.BRUTE_HP if zone_id in ["c", "d"] or elite else Balance.LEECH_HP) * zmult, "spd": (Balance.BRUTE_SPEED if zone_id in ["c", "d"] or elite else Balance.LEECH_SPEED), "dmg": (Balance.BRUTE_DAMAGE if zone_id in ["c", "d"] or elite else Balance.LEECH_DAMAGE) * zmult, "iv": 1.2, "legs": false},
 	]
+	if elite:
+		jobs.append({"scene": BRUTE, "hp": Balance.BRUTE_HP * 1.2 * zmult, "spd": Balance.BRUTE_SPEED, "dmg": Balance.BRUTE_DAMAGE * 1.1 * zmult, "iv": 1.25, "legs": false})
+		jobs.append({"scene": SPIT, "hp": Balance.SPITFIRE_HP * 1.25 * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * 1.15 * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL * 0.9, "legs": false})
+	# Mid-repair: extra sweeper
+	if AmbientSpawnLogic.escalation(RunState.repair) >= 0.5:
+		jobs.append({"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.3 * zmult, "spd": Balance.SWEEPER_SPEED * 1.05, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 0.95, "legs": false})
 	for i in jobs.size():
 		_spawn_guard(parent, machine, jobs[i], i, jobs.size())
 
@@ -226,7 +247,9 @@ func _tick_mine(machine: Machine, dist: float, delta: float) -> void:
 		return
 	_mine_pressure_cd -= delta
 	if _mine_pressure_cd <= 0.0:
-		_mine_pressure_cd = 9.0
+		# Higher repair → more frequent ambushes while harvesting.
+		var esc := AmbientSpawnLogic.escalation(RunState.repair)
+		_mine_pressure_cd = lerpf(9.0, 4.2, esc)
 		_spawn_mine_pressure(machine)
 
 
@@ -234,19 +257,14 @@ func _spawn_mine_guards(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
-	var zmult := 1.1
-	match zone_id:
-		"c":
-			zmult = 1.3
-		"d":
-			zmult = 1.45
+	var zmult := _zone_mult()
 	var jobs: Array = [
 		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.15 * zmult, "spd": Balance.SWEEPER_SPEED * 1.05, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
 		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.15 * zmult, "spd": Balance.SWEEPER_SPEED * 1.05, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
 		{"scene": SPIT, "hp": Balance.SPITFIRE_HP * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false},
 		{"scene": LEECH, "hp": Balance.LEECH_HP * zmult, "spd": Balance.LEECH_SPEED, "dmg": Balance.LEECH_DAMAGE, "iv": 1.0, "legs": false},
 	]
-	if zone_id in ["c", "d"]:
+	if zone_id in ["c", "d"] or AmbientSpawnLogic.escalation(RunState.repair) >= 0.55:
 		jobs.append({"scene": BRUTE, "hp": Balance.BRUTE_HP * 0.9 * zmult, "spd": Balance.BRUTE_SPEED, "dmg": Balance.BRUTE_DAMAGE * zmult, "iv": 1.3, "legs": false})
 	for i in jobs.size():
 		_spawn_guard(parent, machine, jobs[i], i, jobs.size())
@@ -330,7 +348,36 @@ func _claim_outpost() -> void:
 	RunState.add_metal(outpost_reward)
 	if _label:
 		_label.text = "✅"
-	_toast("🏚️ 废弃站肃清 +%d 金属" % outpost_reward, Color(0.7, 1.0, 0.6))
+	if poi_type == "elite_cache":
+		_grant_elite_buff()
+		_toast("📦 精英缓存开启 +%d 金属 + 随机协议" % outpost_reward, Color(1.0, 0.85, 0.4))
+	else:
+		_toast("🏚️ 废弃站肃清 +%d 金属" % outpost_reward, Color(0.7, 1.0, 0.6))
+
+
+func _grant_elite_buff() -> void:
+	var entries: Array = RunBuffs.load_pool_entries()
+	if entries.is_empty():
+		return
+	# Prefer rare/epic if available
+	var pool: Array = []
+	for e in entries:
+		var r := int(e.get("rarity", 0))
+		if r >= 1:
+			pool.append(e)
+	if pool.is_empty():
+		pool = entries
+	var pick: Dictionary = pool[randi() % pool.size()]
+	var def: BuffDef = pick.get("def") as BuffDef
+	if def == null:
+		def = RunBuffs.get_def(pick.get("id", &"") as StringName)
+	if def == null:
+		return
+	RunBuffs.apply_buff_def(def)
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_method("show_toast"):
+		var icon := def.emoji if def.emoji != "" else "✨"
+		hud.show_toast("%s 精英奖励：%s" % [icon, def.display_name], Color(0.9, 1.0, 0.55), 2.0)
 
 
 func _toast(msg: String, col: Color) -> void:

@@ -69,8 +69,13 @@ func test_world_map_has_pois_and_toxin() -> void:
 	add_child_autofree(wm)
 	await get_tree().process_frame
 	var pois := wm.get_tree().get_nodes_in_group("map_pois")
-	assert_gte(pois.size(), 8)
-	assert_gte(wm.get_toxin_rects().size(), 2)
+	assert_gte(pois.size(), 12)
+	assert_gte(wm.get_toxin_rects().size(), 4)
+	var elites := 0
+	for p in pois:
+		if str(p.get("poi_type")) == "elite_cache":
+			elites += 1
+	assert_eq(elites, 4)
 
 
 func test_run_includes_world_map_before_machine() -> void:

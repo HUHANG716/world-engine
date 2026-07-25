@@ -1,6 +1,6 @@
 extends Control
 
-const MAP_HALF := 2500.0
+const MAP_HALF := 3000.0
 const ZONE_COLORS := {
 	"a": Color("2C3E50"),
 	"b": Color("4A3728"),
