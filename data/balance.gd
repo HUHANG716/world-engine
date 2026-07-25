@@ -54,6 +54,10 @@ const BRUTE_HP := 110.0
 const BRUTE_SPEED := 42.0
 const BRUTE_DAMAGE := 16.0
 const BRUTE_ATTACK_INTERVAL := 1.4
+const SPITFIRE_HP := 35.0
+const SPITFIRE_SPEED := 55.0
+const SPITFIRE_DAMAGE := 9.0
+const SPITFIRE_ATTACK_INTERVAL := 1.35
 # Ambient (wild) aggro: enter chase / leave chase (hysteresis)
 const AMBIENT_DETECT_RANGE := 300.0
 const AMBIENT_LOSE_RANGE := 480.0

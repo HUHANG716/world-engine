@@ -110,6 +110,12 @@ func test_brute_count_by_zone() -> void:
 	assert_gte(WaveLogic.brute_count("d", 2.7, 1.0), 1)
 
 
+func test_spitfire_count_by_zone() -> void:
+	assert_gte(WaveLogic.spitfire_count("b", 1.1, 1.0), 1)
+	assert_gte(WaveLogic.spitfire_count("d", 2.7, 1.0), 2)
+	assert_eq(WaveLogic.spitfire_count("a", 0.2, 1.0), 0)
+
+
 func test_pulse_plan_by_zone() -> void:
 	assert_eq(WaveLogic.pulse_plan("a").size(), 1)
 	assert_eq(WaveLogic.pulse_plan("b").size(), 2)

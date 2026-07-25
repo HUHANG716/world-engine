@@ -41,6 +41,21 @@ static func leech_count(zone_id: String, power: float, fraction: float = 1.0) ->
 			return 0
 
 
+## Spitfire: ranged kiting shooters. Sparse A, more later.
+static func spitfire_count(zone_id: String, power: float, fraction: float = 1.0) -> int:
+	match zone_id:
+		"a":
+			return maxi(0, int(round(0.35 * power * fraction)))
+		"b":
+			return maxi(1, int(round(0.7 * power * fraction))) if fraction > 0.4 else maxi(0, int(round(0.7 * power * fraction)))
+		"c":
+			return maxi(1, int(round(1.0 * power * fraction))) if fraction > 0.3 else maxi(0, int(round(1.0 * power * fraction)))
+		"d":
+			return maxi(2, int(round(1.2 * power * fraction))) if fraction > 0.3 else maxi(1, int(round(1.2 * power * fraction)))
+		_:
+			return 0
+
+
 ## Brute: tanky slow units, C/D focus.
 static func brute_count(zone_id: String, power: float, fraction: float = 1.0) -> int:
 	match zone_id:
