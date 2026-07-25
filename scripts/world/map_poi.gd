@@ -426,16 +426,26 @@ func _claim_outpost() -> void:
 	if _label:
 		_label.text = "✅"
 	if poi_type == "elite_cache":
-		_grant_elite_buff()
-		_toast("📦 精英缓存开启 +%d 金属 + 随机协议" % outpost_reward, Color(1.0, 0.85, 0.4))
+		var granted: Dictionary = _grant_elite_buff()
+		if not granted.is_empty():
+			var icon := str(granted.get("emoji", "✨"))
+			var nm := str(granted.get("name", "协议"))
+			var desc := str(granted.get("description", ""))
+			if desc != "":
+				_toast("📦 +%d 金属 · %s「%s」· %s" % [outpost_reward, icon, nm, desc], Color(1.0, 0.85, 0.4))
+			else:
+				_toast("📦 +%d 金属 · 获得协议 %s「%s」" % [outpost_reward, icon, nm], Color(1.0, 0.85, 0.4))
+		else:
+			_toast("📦 精英缓存开启 +%d 金属" % outpost_reward, Color(1.0, 0.85, 0.4))
 	else:
 		_toast("🏚️ 废弃站肃清 +%d 金属" % outpost_reward, Color(0.7, 1.0, 0.6))
 
 
-func _grant_elite_buff() -> void:
+## Returns {name, emoji, description} of granted protocol, or {} if none.
+func _grant_elite_buff() -> Dictionary:
 	var entries: Array = RunBuffs.load_pool_entries()
 	if entries.is_empty():
-		return
+		return {}
 	# Prefer rare/epic if available
 	var pool: Array = []
 	for e in entries:
@@ -449,12 +459,13 @@ func _grant_elite_buff() -> void:
 	if def == null:
 		def = RunBuffs.get_def(pick.get("id", &"") as StringName)
 	if def == null:
-		return
+		return {}
 	RunBuffs.apply_buff_def(def)
-	var hud := get_tree().get_first_node_in_group("hud")
-	if hud and hud.has_method("show_toast"):
-		var icon := def.emoji if def.emoji != "" else "✨"
-		hud.show_toast("%s 精英奖励：%s" % [icon, def.display_name], Color(0.9, 1.0, 0.55), 2.0)
+	return {
+		"name": def.display_name if def.display_name != "" else String(def.id),
+		"emoji": def.emoji if def.emoji != "" else "✨",
+		"description": def.description,
+	}
 
 
 func _toast(msg: String, col: Color) -> void:

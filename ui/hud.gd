@@ -251,31 +251,19 @@ func _update_status_strip() -> void:
 	var esc := AmbientSpawnLogic.escalation(RunState.repair)
 	if esc >= 0.01:
 		parts.append("🔥压力 %.0f%%" % (esc * 100.0))
-	var zone := "?"
 	var mstat := _machine()
+	var zone_id := "?"
 	if mstat:
-		zone = AmbientSpawnLogic.zone_at(mstat.global_position)
-	parts.append("区 %s" % zone.to_upper())
+		zone_id = AmbientSpawnLogic.zone_at(mstat.global_position)
+	parts.append("区 %s" % _zone_display_name(zone_id))
+	parts.append(_pollution_status(mstat))
 	if RunBuffs.last_stand_ready:
 		parts.append("💙绝地就绪")
 	if RunBuffs.core_shield > 0.0:
 		parts.append("🛡%.0f" % RunBuffs.core_shield)
 	if _any_boss_alive():
 		parts.append("🚨执行官")
-	# Buff icons (up to 6)
-	var buff_bits: PackedStringArray = []
-	for id in RunBuffs.owned_ids:
-		var def := RunBuffs.get_def(id)
-		if def:
-			buff_bits.append(def.emoji if def.emoji != "" else "✨")
-		else:
-			buff_bits.append("✨")
-		if buff_bits.size() >= 8:
-			break
-	if buff_bits.size() > 0:
-		parts.append("Buff " + "".join(buff_bits))
-	else:
-		parts.append("Buff —")
+	parts.append(_protocol_status())
 	var mults: PackedStringArray = []
 	if absf(RunBuffs.turret_damage_mult() - 1.0) > 0.01:
 		mults.append("伤×%.2f" % RunBuffs.turret_damage_mult())
@@ -295,6 +283,70 @@ func _update_status_strip() -> void:
 		if pr != "":
 			parts.append(pr)
 	_status_label.text = "  |  ".join(parts)
+	_status_label.add_theme_color_override("font_color", _status_strip_color(mstat))
+
+
+func _zone_display_name(zone_id: String) -> String:
+	for z in WorldMap.ZONES:
+		if str(z.get("id", "")) == zone_id:
+			return str(z.get("name", zone_id))
+	return zone_id.to_upper()
+
+
+func _pollution_status(machine: Machine) -> String:
+	if machine == null:
+		return "🟢污染 无"
+	var zs := get_tree().get_first_node_in_group("zone_hazard_system") as ZoneHazardSystem
+	if zs == null:
+		return "🟢污染 无"
+	var info := zs.query_at(machine.global_position)
+	var dps := float(info.get("dps", 0.0))
+	var level := str(info.get("level", "无"))
+	var kind := str(info.get("kind", "none"))
+	if kind == "toxin" or bool(info.get("in_toxin", false)):
+		return "☣️污染垫·%s %.1f/s" % [level, dps]
+	if kind == "haze" and dps > 0.0:
+		return "🌫️区霾·%s %.1f/s" % [level, dps]
+	return "🟢污染 无"
+
+
+func _protocol_status() -> String:
+	if RunBuffs.owned_ids.is_empty():
+		return "协议 —"
+	# Newest first so elite/wave picks are readable.
+	var bits: PackedStringArray = []
+	var ids := RunBuffs.owned_ids.duplicate()
+	ids.reverse()
+	for id in ids:
+		var def := RunBuffs.get_def(id)
+		if def:
+			var icon := def.emoji if def.emoji != "" else "✨"
+			var nm := def.display_name if def.display_name != "" else String(id)
+			bits.append("%s%s" % [icon, nm])
+		else:
+			bits.append("✨%s" % String(id))
+		if bits.size() >= 4:
+			break
+	var more := RunBuffs.owned_ids.size() - bits.size()
+	var body := " ".join(bits)
+	if more > 0:
+		return "协议 %s +%d" % [body, more]
+	return "协议 %s" % body
+
+
+func _status_strip_color(machine: Machine) -> Color:
+	if machine == null:
+		return Color(0.85, 0.9, 0.95, 1.0)
+	var zs := get_tree().get_first_node_in_group("zone_hazard_system") as ZoneHazardSystem
+	if zs == null:
+		return Color(0.85, 0.9, 0.95, 1.0)
+	var info := zs.query_at(machine.global_position)
+	var dps := float(info.get("dps", 0.0))
+	if bool(info.get("in_toxin", false)):
+		return Color(0.55, 1.0, 0.45, 1.0)  # toxic green
+	if dps > 0.0:
+		return Color(1.0, 0.75, 0.4, 1.0)  # haze amber
+	return Color(0.85, 0.9, 0.95, 1.0)
 
 
 func _beacon_system() -> BeaconSystem:
