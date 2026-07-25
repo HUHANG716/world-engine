@@ -1,0 +1,82 @@
+[gd_scene load_steps=2 format=3 uid="uid://cdebugpanel0001"]
+
+[ext_resource type="Script" path="res://ui/debug_panel.gd" id="1_dbg"]
+
+[node name="DebugPanel" type="CanvasLayer"]
+process_mode = 3
+layer = 30
+visible = false
+script = ExtResource("1_dbg")
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -340.0
+offset_right = 280.0
+offset_bottom = -12.0
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "🛠 DEBUG (F3)"
+horizontal_alignment = 1
+
+[node name="EnemyCount" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "当前敌人: 0"
+
+[node name="BtnSweeper" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "召唤 清扫无人机 ×1"
+
+[node name="BtnCutter" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "召唤 切割机械 ×1"
+
+[node name="BtnSwarm" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "召唤 一群敌人"
+
+[node name="BtnClearEnemies" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "清除全部敌人"
+
+[node name="Sep1" type="HSeparator" parent="Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="BtnMetal" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "+100 金属"
+
+[node name="BtnEnergy" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "能源回满"
+
+[node name="BtnRepair70" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "修复 → 70%"
+
+[node name="BtnRepair100" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "修复 → 100%"
+
+[node name="BtnForceWave" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "强制进入准备波次"
+
+[node name="BtnGodCore" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "核心回满"

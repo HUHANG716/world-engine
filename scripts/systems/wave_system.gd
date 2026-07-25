@@ -23,6 +23,11 @@ func _ready() -> void:
 	add_to_group("wave_system")
 
 
+func debug_force_prepare() -> void:
+	if logic.state == WaveLogic.State.IDLE:
+		logic.force_prepare()
+
+
 func _process(delta: float) -> void:
 	if RunState.run_over:
 		return

@@ -39,9 +39,13 @@ func _spawn_bullet(from: Vector2, target: Node2D, damage: float) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		parent = get_parent().get_parent()
-	var bullet: Bullet = BULLET_SCENE.instantiate()
+	if parent == null:
+		return
+	# Avoid typed Bullet here: class_name may not be registered yet at parse time
+	var bullet: Node2D = BULLET_SCENE.instantiate() as Node2D
 	parent.add_child(bullet)
-	bullet.setup(from, target, damage)
+	if bullet.has_method("setup"):
+		bullet.call("setup", from, target, damage)
 
 
 func _nearest_enemy(from: Vector2, max_range: float, enemies: Array) -> Node2D:
