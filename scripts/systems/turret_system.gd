@@ -39,7 +39,9 @@ func _process(delta: float) -> void:
 			_spawn_bullet(origin, target, dmg, SCATTER_ANGLE)
 		else:
 			_spawn_bullet(origin, target, dmg)
-		_cooldowns[cell] = view.def.turret_cooldown * RunBuffs.turret_cooldown_mult()
+		var silence := Silencer.cooldown_mult_at(origin, get_tree())
+		_cooldowns[cell] = view.def.turret_cooldown * RunBuffs.turret_cooldown_mult() * silence
+
 
 
 func _spawn_bullet(from: Vector2, target: Node2D, damage: float, angle_offset: float = 0.0) -> void:
