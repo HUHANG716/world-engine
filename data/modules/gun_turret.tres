@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/modules/module_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gun_turret"
+display_name = "Gun Turret"
+metal_cost = 25
+max_hp = 40.0
+energy_consume = 0.5
+is_turret = true
+turret_damage = 10.0
+turret_cooldown = 0.4
+color = Color(0.905882, 0.298039, 0.235294, 1)

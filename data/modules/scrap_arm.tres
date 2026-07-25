@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModuleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/modules/module_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"scrap_arm"
+display_name = "Scrap Arm"
+metal_cost = 20
+max_hp = 45.0
+energy_consume = 1.0
+is_scrap_arm = true
+color = Color(0.666667, 0.717647, 0.721569, 1)

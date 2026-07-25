@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModuleDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/modules/module_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"core"
+display_name = "World Core"
+metal_cost = 0
+max_hp = 100.0
+energy_produce = 5.0
+is_core = true
+color = Color(0.960784, 0.843137, 0.431373, 1)
