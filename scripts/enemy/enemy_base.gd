@@ -1,6 +1,8 @@
 class_name EnemyBase
 extends CharacterBody2D
 
+@export var emoji: String = "🤖"
+
 var hp: float = 30.0
 var move_speed: float = 70.0
 var damage: float = 8.0
@@ -10,6 +12,7 @@ var attack_range: float = 20.0
 
 var _attack_cd: float = 0.0
 var _target_cell: Vector2i = Vector2i(999, 999)
+var _emoji_label: Label
 
 
 func setup(p_hp: float, p_speed: float, p_damage: float, p_interval: float, p_prefer_legs: bool = false) -> void:
@@ -24,10 +27,25 @@ func _ready() -> void:
 	add_to_group("enemies")
 	collision_layer = 4
 	collision_mask = 0
+	_apply_emoji_visual()
+
+
+func _apply_emoji_visual() -> void:
+	var body := get_node_or_null("Body")
+	if body:
+		body.visible = false
+	if _emoji_label and is_instance_valid(_emoji_label):
+		_emoji_label.queue_free()
+	_emoji_label = EmojiVisual.make_label(emoji, 26.0)
+	add_child(_emoji_label)
 
 
 func take_damage(amount: float) -> void:
 	hp -= amount
+	if _emoji_label:
+		_emoji_label.modulate = Color(1.0, 0.5, 0.5, 1.0)
+		var tw := create_tween()
+		tw.tween_property(_emoji_label, "modulate", Color.WHITE, 0.12)
 	if hp <= 0.0:
 		queue_free()
 

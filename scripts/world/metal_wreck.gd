@@ -2,6 +2,7 @@ class_name MetalWreck
 extends Area2D
 
 @export var remaining: float = 40.0
+var _label: Label
 
 
 func _ready() -> void:
@@ -15,18 +16,19 @@ func _ready() -> void:
 func harvest(amount: float) -> float:
 	var took := minf(amount, remaining)
 	remaining -= took
+	if _label:
+		# Dim as depleted
+		var t := clampf(remaining / 40.0, 0.25, 1.0)
+		_label.modulate.a = t
 	if remaining <= 0.0:
 		queue_free()
 	return took
 
 
 func _build_visual() -> void:
-	var body := Polygon2D.new()
-	body.polygon = PackedVector2Array([
-		Vector2(-14, -14), Vector2(14, -14), Vector2(14, 14), Vector2(-14, 14)
-	])
-	body.color = Color(0.45, 0.28, 0.12, 1.0)
-	add_child(body)
+	add_child(EmojiVisual.make_soft_pad(16.0, Color(0.25, 0.18, 0.1, 0.45)))
+	_label = EmojiVisual.make_label("🔩", 28.0)
+	add_child(_label)
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(28, 28)

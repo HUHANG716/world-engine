@@ -7,13 +7,14 @@ script = ExtResource("1_mv")
 
 [node name="Body" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(0, 0, 32, 0, 32, 32, 0, 32)
-color = Color(1, 1, 1, 1)
+color = Color(1, 1, 1, 0.35)
 
 [node name="Label" type="Label" parent="."]
 offset_right = 32.0
 offset_bottom = 32.0
-theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
 text = "📦"
 horizontal_alignment = 1
 vertical_alignment = 1
+

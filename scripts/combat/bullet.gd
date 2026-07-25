@@ -9,6 +9,7 @@ var _life: float = 1.2
 
 @onready var _body: Polygon2D = $Body
 @onready var _trail: Line2D = $Trail
+@onready var _emoji: Label = $Emoji
 
 
 func setup(from: Vector2, p_target: Node2D, p_damage: float) -> void:
@@ -19,16 +20,19 @@ func setup(from: Vector2, p_target: Node2D, p_damage: float) -> void:
 		_vel = (target.global_position - from).normalized() * speed
 	else:
 		_vel = Vector2.RIGHT * speed
-	rotation = _vel.angle()
+	rotation = 0.0  # keep emoji upright
 
 
 func _ready() -> void:
 	if _body:
-		_body.color = Color(1.0, 0.85, 0.2, 1.0)
+		_body.visible = false
 	if _trail:
-		_trail.default_color = Color(1.0, 0.6, 0.15, 0.85)
-		_trail.width = 3.0
-		_trail.points = PackedVector2Array([Vector2(-10, 0), Vector2(4, 0)])
+		_trail.default_color = Color(1.0, 0.75, 0.2, 0.7)
+		_trail.width = 2.0
+		_trail.points = PackedVector2Array([Vector2(-12, 0), Vector2(0, 0)])
+	if _emoji:
+		_emoji.text = "💥"
+		_emoji.add_theme_font_size_override("font_size", 14)
 
 
 func _process(delta: float) -> void:
@@ -42,13 +46,13 @@ func _process(delta: float) -> void:
 	if is_instance_valid(target):
 		var to := target.global_position - global_position
 		var dist := to.length()
-		if dist < 12.0:
+		if dist < 14.0:
 			_hit()
 			return
 		_vel = to.normalized() * speed
-		rotation = _vel.angle()
+		if _trail:
+			_trail.rotation = _vel.angle()
 	global_position += _vel * delta
-	# Missed target (freed): expire soon via life
 
 
 func _hit() -> void:

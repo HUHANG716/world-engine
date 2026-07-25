@@ -11,19 +11,10 @@ func _ready() -> void:
 
 
 func _build_visual() -> void:
-	var body := Polygon2D.new()
-	body.polygon = PackedVector2Array([
-		Vector2(-20, -20), Vector2(20, -20), Vector2(20, 20), Vector2(-20, 20)
-	])
-	body.color = Color(0.2, 0.9, 0.35, 0.85)
-	add_child(body)
-	var glow := Polygon2D.new()
-	glow.polygon = PackedVector2Array([
-		Vector2(-28, -28), Vector2(28, -28), Vector2(28, 28), Vector2(-28, 28)
-	])
-	glow.color = Color(0.2, 0.9, 0.35, 0.25)
-	add_child(glow)
-	move_child(glow, 0)
+	add_child(EmojiVisual.make_soft_pad(28.0, Color(0.15, 0.55, 0.25, 0.35)))
+	add_child(EmojiVisual.make_soft_pad(20.0, Color(0.2, 0.85, 0.35, 0.25)))
+	var label := EmojiVisual.make_label("🌱", 36.0)
+	add_child(label)
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(40, 40)
