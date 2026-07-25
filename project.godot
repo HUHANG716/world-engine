@@ -15,6 +15,9 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 
+[gui]
+theme/custom="res://ui/game_theme.tres"
+
 [editor_plugins]
 enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 
