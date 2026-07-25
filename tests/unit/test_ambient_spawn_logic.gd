@@ -15,8 +15,9 @@ func test_needed_respects_zone_and_global_cap() -> void:
 	assert_eq(AmbientSpawnLogic.needed_in_zone("c", 0, AmbientSpawnLogic.GLOBAL_CAP - 1), 1)
 
 
-func test_pick_kind_a_always_sweeper() -> void:
+func test_pick_kind_a_only_melee_or_ranged() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	for i in 20:
-		assert_eq(AmbientSpawnLogic.pick_kind("a", rng), 0)
+	for i in 40:
+		var k := AmbientSpawnLogic.pick_kind("a", rng)
+		assert_true(k == 0 or k == 4, "A zone only sweeper/spitfire, got %d" % k)
