@@ -33,3 +33,10 @@ static func upgrade_cost(id: StringName, current_level: int) -> int:
 	if current_level < 0 or current_level >= arr.size():
 		return -1
 	return int(arr[current_level])
+
+
+static func checkpoint_result(current_scrap: int, current_day: int, insured_amount: int) -> Dictionary:
+	return {
+		"scrap_core": current_scrap + maxi(0, insured_amount),
+		"home_day": current_day + 1,
+	}

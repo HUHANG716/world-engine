@@ -4,6 +4,7 @@ extends Node
 const SAVE_PATH := "user://meta_save.json"
 
 var scrap_core: int = 0
+var home_day: int = 0
 var unlocked: Dictionary = {}  # id -> true
 var upgrade_levels: Dictionary = {}  # id -> int
 var _sc_granted_for_run: bool = false
@@ -34,6 +35,7 @@ func load_save() -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	scrap_core = int(data.get("scrap_core", 0))
+	home_day = maxi(0, int(data.get("home_day", 0)))
 	unlocked = {}
 	for id in data.get("unlocked", []):
 		unlocked[str(id)] = true
@@ -46,6 +48,7 @@ func load_save() -> void:
 func save() -> void:
 	var data := {
 		"scrap_core": scrap_core,
+		"home_day": home_day,
 		"unlocked": unlocked.keys(),
 		"upgrade_levels": upgrade_levels,
 	}
@@ -82,6 +85,13 @@ func try_buy_upgrade(id: StringName) -> bool:
 	upgrade_levels[key] = lvl + 1
 	save()
 	return true
+
+func settle_checkpoint(insured_amount: int) -> void:
+	var result := MetaLogic.checkpoint_result(scrap_core, home_day, insured_amount)
+	scrap_core = int(result["scrap_core"])
+	home_day = int(result["home_day"])
+	save()
+
 
 func grant_run_scrap(completed_ids: Array, won: bool) -> int:
 	if _sc_granted_for_run:

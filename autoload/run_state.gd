@@ -6,6 +6,11 @@ signal core_hp_changed(current: float, max_hp: float)
 signal repair_changed(value: float)
 signal build_mode_changed(active: bool)
 signal run_ended(won: bool)
+signal expedition_phase_changed(value: int)
+signal expedition_ended(outcome: int)
+
+enum Outcome { NONE, RETREATED, VICTORY, DEFEAT }
+enum ExpeditionPhase { ROUTE, PREPARE, COMBAT, REWARD, CHECKPOINT, COMPLETE }
 
 var metal: int = Balance.START_METAL
 var energy: float = Balance.START_ENERGY
@@ -19,6 +24,16 @@ var modules_built: int = 0
 var metal_spent: int = 0
 var elapsed: float = 0.0
 var completed_beacons: Array[String] = []
+var outcome: int = Outcome.NONE
+var expedition_phase: int = ExpeditionPhase.ROUTE
+var segment_index: int = 0
+var room_index: int = 0
+var run_seed: int = -1
+var current_encounter: Dictionary = {}
+var uninsured_scrap_core: int = 0
+var insured_scrap_core: int = 0
+var lost_scrap_core: int = 0
+var home_days_advanced: int = 0
 
 
 func _ready() -> void:
@@ -39,6 +54,16 @@ func reset() -> void:
 	metal_spent = 0
 	elapsed = 0.0
 	completed_beacons.clear()
+	outcome = Outcome.NONE
+	expedition_phase = ExpeditionPhase.ROUTE
+	segment_index = 0
+	room_index = 0
+	run_seed = -1
+	current_encounter.clear()
+	uninsured_scrap_core = 0
+	insured_scrap_core = 0
+	lost_scrap_core = 0
+	home_days_advanced = 0
 	metal_changed.emit(metal)
 	energy_changed.emit(energy, energy_cap)
 	core_hp_changed.emit(core_hp, core_hp_max)
@@ -64,11 +89,54 @@ func set_build_mode(active: bool) -> void:
 	build_mode_changed.emit(active)
 
 
-func end_run(won: bool) -> void:
+func begin_expedition(seed: int) -> void:
+	run_seed = seed
+	segment_index = 0
+	room_index = 0
+	current_encounter.clear()
+	set_expedition_phase(ExpeditionPhase.ROUTE)
+
+
+func set_expedition_phase(next_phase: int) -> void:
+	expedition_phase = next_phase
+	expedition_phase_changed.emit(expedition_phase)
+
+
+func can_build() -> bool:
+	return not run_over and expedition_phase == ExpeditionPhase.PREPARE
+
+
+func add_uninsured_scrap(amount: int) -> void:
+	uninsured_scrap_core += maxi(0, amount)
+
+
+func insure_current_segment() -> int:
+	var secured := uninsured_scrap_core
+	uninsured_scrap_core = 0
+	insured_scrap_core += secured
+	return secured
+
+
+func discard_uninsured_scrap() -> int:
+	lost_scrap_core = uninsured_scrap_core
+	uninsured_scrap_core = 0
+	return lost_scrap_core
+
+
+func finish_expedition(next_outcome: int) -> void:
 	if run_over:
 		return
+	if next_outcome == Outcome.DEFEAT:
+		discard_uninsured_scrap()
+	outcome = next_outcome
 	run_over = true
-	run_ended.emit(won)
+	set_expedition_phase(ExpeditionPhase.COMPLETE)
+	expedition_ended.emit(outcome)
+	run_ended.emit(outcome == Outcome.VICTORY)
+
+
+func end_run(won: bool) -> void:
+	finish_expedition(Outcome.VICTORY if won else Outcome.DEFEAT)
 
 
 func _ensure_input() -> void:
