@@ -47,6 +47,7 @@ theme_override_font_sizes/font_size = 16
 text = ""
 
 [node name="MinimapFrame" type="PanelContainer" parent="."]
+visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0

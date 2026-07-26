@@ -63,7 +63,7 @@ func _build_ui() -> void:
 	scroll.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "车间 / 废料核心工厂"
+	title.text = "家园工坊"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 28)
 	vbox.add_child(title)
@@ -134,7 +134,7 @@ func _build_ui() -> void:
 
 
 func _refresh() -> void:
-	_sc_label.text = "💠 废料核心：%d" % MetaProgress.scrap_core
+	_sc_label.text = "第 %d 天 · 💠 废料核心：%d" % [MetaProgress.home_day, MetaProgress.scrap_core]
 
 	for def in UPGRADE_DEFS:
 		var id: String = def["id"]
@@ -177,4 +177,5 @@ func _on_start() -> void:
 	RunState.reset()
 	RunBuffs.reset()
 	MetaProgress.apply_to_run()
+	RunState.begin_expedition(randi())
 	get_tree().change_scene_to_file("res://scenes/run/run.tscn")

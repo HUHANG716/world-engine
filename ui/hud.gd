@@ -227,14 +227,18 @@ func _update_stats() -> void:
 		energy_line,
 		"   产%.1f 耗%.1f 净%s%.1f/s  节流%.0f%%" % [produce, consume, net_sign, net, throttle * 100.0],
 		core_line,
-		"🌱 修复 %s %.0f%%  →%.0f%%波次" % [
-			_bar(repair_r), RunState.repair, Balance.WAVE_REPAIR_THRESHOLD
-		],
-		_beacon_progress_line(),
 	]
-	var dir_line := _beacon_direction_line(machine)
-	if dir_line != "":
-		lines.append(dir_line)
+	var expedition := _expedition_system()
+	if expedition:
+		lines.append(expedition.status_line())
+	else:
+		lines.append("🌱 修复 %s %.0f%%  →%.0f%%波次" % [
+			_bar(repair_r), RunState.repair, Balance.WAVE_REPAIR_THRESHOLD
+		])
+		lines.append(_beacon_progress_line())
+		var dir_line := _beacon_direction_line(machine)
+		if dir_line != "":
+			lines.append(dir_line)
 	lines.append("   修速 %.1f%%/s · 净化权 %.1f · 炮 %d · 模 %d" % [
 		repair_rate, purifiers, turrets, modules_n
 	])
@@ -250,6 +254,19 @@ func _purifier_weight(machine: Machine) -> float:
 func _update_status_strip() -> void:
 	_ensure_status()
 	if _status_label == null:
+		return
+	var expedition := _expedition_system()
+	if expedition:
+		var machine := _machine()
+		var exp_parts: PackedStringArray = [
+			expedition.status_line(),
+			_wave_dev_status(),
+			_protocol_status(),
+		]
+		if machine:
+			exp_parts.append("坐标 %.0f,%.0f" % [machine.global_position.x, machine.global_position.y])
+		_status_label.text = "  |  ".join(exp_parts)
+		_status_label.add_theme_color_override("font_color", Color(0.85, 0.9, 0.95, 1.0))
 		return
 	var parts: PackedStringArray = []
 	var esc := AmbientSpawnLogic.escalation(RunState.repair)
@@ -450,9 +467,35 @@ func _update_objective() -> void:
 	objective_label.text = _current_objective()
 
 
+func _expedition_system() -> ExpeditionSystem:
+	return get_tree().get_first_node_in_group("expedition_system") as ExpeditionSystem
+
+
+func _wave_dev_status() -> String:
+	var wave := get_tree().get_first_node_in_group("wave_system") as WaveSystem
+	if wave == null:
+		return "波次 —"
+	if wave.expedition_active:
+		return "波次 战斗中"
+	match RunState.expedition_phase:
+		RunState.ExpeditionPhase.PREPARE:
+			return "波次 整备"
+		RunState.ExpeditionPhase.COMBAT:
+			return "波次 战斗中"
+		RunState.ExpeditionPhase.REWARD:
+			return "波次 战利品"
+		RunState.ExpeditionPhase.CHECKPOINT:
+			return "波次 撤离点"
+		_:
+			return "波次 待命"
+
+
 func _current_objective() -> String:
 	if RunState.run_over:
 		return ""
+	var expedition := _expedition_system()
+	if expedition:
+		return expedition.objective_text()
 	if RunState.metal + RunState.metal_spent <= Balance.START_METAL:
 		return "🎯 采集金属 · 左键互动兴趣点 · 左键点敌优先集火"
 	if RunState.modules_built <= 0:
