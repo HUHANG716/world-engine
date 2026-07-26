@@ -27,7 +27,7 @@ script = ExtResource("1_run")
 [node name="WorldMap" parent="." instance=ExtResource("2_wmap")]
 
 [node name="Machine" parent="." instance=ExtResource("3_machine")]
-position = Vector2(-1200, -1050)
+position = Vector2(-1700, -1350)
 
 [node name="Systems" type="Node" parent="."]
 

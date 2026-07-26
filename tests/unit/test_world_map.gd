@@ -95,4 +95,19 @@ func test_run_includes_world_map_before_machine() -> void:
 	var m_idx := run.get_node("Machine").get_index()
 	assert_lt(w_idx, m_idx)
 	var machine: Node2D = run.get_node("Machine") as Node2D
-	assert_lt(machine.position.distance_to(Vector2(-1200, -1050)), 100.0)
+	assert_lt(machine.position.distance_to(Vector2(-1700, -1350)), 100.0)
+
+
+func test_zone_wrecks_clamped_inside_map() -> void:
+	var wm: WorldMap = preload("res://scenes/run/world_map.tscn").instantiate() as WorldMap
+	add_child_autofree(wm)
+	await get_tree().process_frame
+	var half := WorldMap.MAP_HALF - 80.0
+	for n in wm.get_tree().get_nodes_in_group("metal_wrecks"):
+		var w := n as Node2D
+		if not str(w.name).begins_with("MetalWreck"):
+			continue
+		assert_gte(w.global_position.x, -half)
+		assert_lte(w.global_position.x, half)
+		assert_gte(w.global_position.y, -half)
+		assert_lte(w.global_position.y, half)

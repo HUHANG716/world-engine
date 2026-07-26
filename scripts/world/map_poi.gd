@@ -67,12 +67,12 @@ func _build_visual() -> void:
 
 
 func _build_gate_barrier() -> void:
-	## Center plug fills the world divider gap; short wings for readable gate facade.
-	## WorldMap._add_zone_dividers seals the rest of the border (long detours).
+	## Corridor plug only (~96px openable center + short wings). Not a world divider.
+	## Sits in short-corridor wall gaps left by WorldMap.WALL_SEGS; long routes stay open.
 	## h: barrier along Y (blocks moving along X). v: barrier along X (blocks moving along Y).
 	var wing := 80.0
 	var thick := 44.0
-	var gap := 96.0  # match WorldMap.GATE_PASS_GAP
+	var gap := 96.0  # corridor plug width; no divider dependency
 	if gate_axis == "v":
 		# Horizontal wall pieces (block north-south travel through path)
 		_add_solid(Vector2(-(gap * 0.5 + wing * 0.5), 0), Vector2(wing, thick), true)

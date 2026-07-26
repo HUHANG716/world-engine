@@ -76,3 +76,30 @@ func test_wall_segs_leave_plaza_centers_and_gates_free() -> void:
 			_point_blocked_by_wall_segs(p),
 			"expected free point blocked at %s" % p
 		)
+
+
+func test_poi_defs_canonical_gates_and_branch_pois() -> void:
+	var by_label := {}
+	for def in WorldMap.POI_DEFS:
+		by_label[str(def["label"])] = def
+	var ab_gate: Dictionary = by_label["营地-工业捷径闸"]
+	assert_eq(ab_gate["type"], "shortcut_gate")
+	assert_eq(ab_gate["pos"] as Vector2, Vector2(-200, -1500))
+	assert_eq(str(ab_gate["axis"]), "h")
+	var bd_gate: Dictionary = by_label["工业-核心捷径闸"]
+	assert_eq(bd_gate["pos"] as Vector2, Vector2(1400, 100))
+	assert_eq(str(bd_gate["axis"]), "v")
+	var mid_gate: Dictionary = by_label["中环捷径闸"]
+	assert_eq(mid_gate["pos"] as Vector2, Vector2(-900, 200))
+	assert_eq(str(mid_gate["axis"]), "v")
+	assert_eq((by_label["荒原高危矿"]["pos"] as Vector2), Vector2(-2300, -2300))
+	assert_eq((by_label["污染矿脉"]["pos"] as Vector2), Vector2(-2400, 1900))
+	assert_eq(WorldMap.POI_DEFS.size(), 15)
+
+
+func test_toxin_rects_canonical() -> void:
+	assert_eq(WorldMap.TOXIN_RECTS.size(), 4)
+	assert_eq(WorldMap.TOXIN_RECTS[0], Rect2(-2100, 600, 420, 360))
+	assert_eq(WorldMap.TOXIN_RECTS[1], Rect2(-1600, 1000, 380, 280))
+	assert_eq(WorldMap.TOXIN_RECTS[2], Rect2(-2000, 1400, 300, 260))
+	assert_eq(WorldMap.TOXIN_RECTS[3], Rect2(-1200, 700, 240, 220))

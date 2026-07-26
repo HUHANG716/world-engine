@@ -42,32 +42,31 @@ const WRECK_OFFSETS: Array[Vector2] = [
 	Vector2(-300, 720),
 ]
 
-## Interest points. Gates on main path strips. Elite = high risk/reward.
+## Interest points. Gates on short-corridor gaps. Branch POIs, not sole beacon choke.
 const POI_DEFS: Array[Dictionary] = [
-	{"type": "rich_mine", "zone": "a", "pos": Vector2(-2200, -2200), "label": "荒原高危矿"},
-	{"type": "outpost", "zone": "a", "pos": Vector2(-1000, -2100), "label": "前哨废站"},
-	{"type": "elite_cache", "zone": "a", "pos": Vector2(-2100, -900), "label": "荒原机密箱", "reward": 55},
-	{"type": "shortcut_gate", "zone": "b", "pos": Vector2(0, -1200), "label": "荒原-工业干道闸", "cost": 28, "axis": "h"},
-	{"type": "rich_mine", "zone": "b", "pos": Vector2(2200, -1900), "label": "工业高产堆"},
-	{"type": "outpost", "zone": "b", "pos": Vector2(2000, -900), "label": "锈蚀车间"},
-	{"type": "elite_cache", "zone": "b", "pos": Vector2(2100, -400), "label": "工业黑库", "reward": 65},
-	{"type": "shortcut_gate", "zone": "c", "pos": Vector2(-1200, 0), "label": "荒原-污染干道闸", "cost": 32, "axis": "v"},
-	{"type": "rich_mine", "zone": "c", "pos": Vector2(-2200, 2100), "label": "污染矿脉"},
-	{"type": "outpost", "zone": "c", "pos": Vector2(-800, 2100), "label": "毒雾哨所"},
-	{"type": "elite_cache", "zone": "c", "pos": Vector2(-2100, 900), "label": "污染禁品库", "reward": 70},
-	{"type": "shortcut_gate", "zone": "d", "pos": Vector2(1200, 0), "label": "工业-核心干道闸", "cost": 36, "axis": "v"},
-	{"type": "rich_mine", "zone": "d", "pos": Vector2(2200, 2100), "label": "核心外矿"},
-	{"type": "outpost", "zone": "d", "pos": Vector2(1000, 2150), "label": "终局前站"},
-	{"type": "elite_cache", "zone": "d", "pos": Vector2(2100, 900), "label": "终局协议箱", "reward": 80},
+	{"type": "rich_mine", "zone": "a", "pos": Vector2(-2300, -2300), "label": "荒原高危矿"},
+	{"type": "outpost", "zone": "a", "pos": Vector2(-1200, -2300), "label": "前哨废站"},
+	{"type": "elite_cache", "zone": "a", "pos": Vector2(-2400, -1000), "label": "荒原机密箱", "reward": 55},
+	{"type": "shortcut_gate", "zone": "b", "pos": Vector2(-200, -1500), "label": "营地-工业捷径闸", "cost": 28, "axis": "h"},
+	{"type": "rich_mine", "zone": "b", "pos": Vector2(2100, -2300), "label": "工业高产堆"},
+	{"type": "outpost", "zone": "b", "pos": Vector2(1900, -1300), "label": "锈蚀车间"},
+	{"type": "elite_cache", "zone": "b", "pos": Vector2(2300, -1600), "label": "工业黑库", "reward": 65},
+	{"type": "shortcut_gate", "zone": "c", "pos": Vector2(-900, 200), "label": "中环捷径闸", "cost": 32, "axis": "v"},
+	{"type": "rich_mine", "zone": "c", "pos": Vector2(-2400, 1900), "label": "污染矿脉"},
+	{"type": "outpost", "zone": "c", "pos": Vector2(-1100, 1900), "label": "毒雾哨所"},
+	{"type": "elite_cache", "zone": "c", "pos": Vector2(-2400, 500), "label": "污染禁品库", "reward": 70},
+	{"type": "shortcut_gate", "zone": "d", "pos": Vector2(1400, 100), "label": "工业-核心捷径闸", "cost": 36, "axis": "v"},
+	{"type": "rich_mine", "zone": "d", "pos": Vector2(2400, 2100), "label": "核心外矿"},
+	{"type": "outpost", "zone": "d", "pos": Vector2(1000, 2200), "label": "终局前站"},
+	{"type": "elite_cache", "zone": "d", "pos": Vector2(2400, 900), "label": "终局协议箱", "reward": 80},
 ]
 
-## Visible toxin rectangles in zone C (world space).
+## Visible toxin rectangles in zone C corridor + inner cut (world space).
 const TOXIN_RECTS: Array[Rect2] = [
-	Rect2(-2300, 900, 480, 400),
-	Rect2(-1100, 1600, 400, 450),
-	Rect2(-1800, 500, 320, 280),
-	Rect2(-900, 900, 260, 300),
-	Rect2(-2000, 1800, 360, 280),
+	Rect2(-2100, 600, 420, 360),
+	Rect2(-1600, 1000, 380, 280),  # on/near C–D approach
+	Rect2(-2000, 1400, 300, 260),
+	Rect2(-1200, 700, 240, 220),   # hazard shortcut off safe ring
 ]
 
 ## Corridor bulk walls (center, size). Never cover plaza disks (~r480) or open strips.
@@ -337,6 +336,9 @@ func _spawn_wrecks() -> void:
 			if i >= count / 2:
 				off *= 1.35
 			wreck.position = center + off
+			var half := MAP_HALF - 80.0
+			wreck.position.x = clampf(wreck.position.x, -half, half)
+			wreck.position.y = clampf(wreck.position.y, -half, half)
 			container.add_child(wreck)
 			idx += 1
 
