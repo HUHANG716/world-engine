@@ -1,33 +1,58 @@
 class_name Caller
 extends EnemyBase
-## Elite: summons capped trash packs (sweepers).
+## Elite backliner: kites far outside gun range and spawns meatshields toward the player.
 
 const SWEEPER_SCENE := preload("res://scenes/run/enemies/sweeper.tscn")
 
-var _summon_cd: float = 2.0  # first call not instant
+var _summon_cd: float = 0.35  # first cast almost immediately
 var _windup: float = 0.0
 var _summon_ids: Array[int] = []
 
 
 func _ready() -> void:
 	emoji = "📢"
-	attack_range = 20.0
+	attack_range = 18.0
 	super._ready()
 	mark_elite()
 
 
 func _physics_process(delta: float) -> void:
-	# Prefer staying mid-range: if too close to machine, back up slightly; else use super chase lightly
-	super._physics_process(delta)
-	if RunState.run_over or RunState.build_mode or combat_grace > 0.0:
+	if RunState.run_over or RunState.build_mode:
+		velocity = Vector2.ZERO
 		return
-	if is_ambient and not _aggro:
+	if combat_grace > 0.0:
+		combat_grace = maxf(0.0, combat_grace - delta)
+	var machine := get_tree().get_first_node_in_group("machine") as Machine
+	if machine == null:
+		return
+	if is_ambient and not _update_ambient_aggro(machine, delta):
+		return
+
+	# Kite: keep far; never super-chase into the guns.
+	var to_m := machine.global_position - global_position
+	var dist := to_m.length()
+	var prefer_min := Balance.CALLER_PREFER_MIN
+	var prefer_max := Balance.CALLER_PREFER_MAX
+	if dist < prefer_min and dist > 0.01:
+		velocity = -to_m.normalized() * move_speed
+		move_and_slide()
+	elif dist > prefer_max:
+		# Drift closer only enough to stay relevant / spawn path
+		velocity = to_m.normalized() * move_speed * 0.55
+		move_and_slide()
+	else:
+		# Strafe perpendicular — hard to pin with single-target fire
+		var side := to_m.normalized().rotated(PI * 0.5) if dist > 0.01 else Vector2.RIGHT
+		velocity = side * move_speed * 0.75
+		move_and_slide()
+
+	if combat_grace > 0.0:
 		return
 	_prune_summons()
 	if _windup > 0.0:
 		_windup -= delta
 		if _windup <= 0.0:
-			_do_summon()
+			_do_summon(machine)
 		return
 	_summon_cd -= delta
 	if _summon_cd <= 0.0 and _summon_ids.size() < Balance.CALLER_MAX_LIVE_SUMMONS:
@@ -70,16 +95,30 @@ static func inherit_summon_from_caller(summon: EnemyBase, caller: Node) -> void:
 			summon.set_meta("outpost_id", caller.get_meta("outpost_id"))
 
 
-func _do_summon() -> void:
+func _do_summon(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
 	var n := mini(Balance.CALLER_SUMMON_COUNT, Balance.CALLER_MAX_LIVE_SUMMONS - _summon_ids.size())
+	var toward := (machine.global_position - global_position)
+	if toward.length_squared() < 1.0:
+		toward = Vector2.RIGHT
+	else:
+		toward = toward.normalized()
 	for i in n:
 		var e: EnemyBase = SWEEPER_SCENE.instantiate() as EnemyBase
-		e.setup(Balance.SWEEPER_HP * 0.9, Balance.SWEEPER_SPEED, Balance.SWEEPER_DAMAGE * 0.9, Balance.SWEEPER_ATTACK_INTERVAL, false)
+		e.setup(
+			Balance.SWEEPER_HP * 1.05,
+			Balance.SWEEPER_SPEED * 1.05,
+			Balance.SWEEPER_DAMAGE,
+			Balance.SWEEPER_ATTACK_INTERVAL,
+			false
+		)
 		parent.add_child(e)
-		e.global_position = global_position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(40.0, 70.0)
+		# Meatshield between caller and player, not on top of caller
+		var lateral := toward.rotated(PI * 0.5) * randf_range(-50.0, 50.0)
+		var forward := toward * randf_range(90.0, 150.0)
+		e.global_position = global_position + forward + lateral
 		inherit_summon_from_caller(e, self)
 		_summon_ids.append(e.get_instance_id())
 

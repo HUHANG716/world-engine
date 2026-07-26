@@ -73,6 +73,7 @@ func _build_map() -> void:
 	_add_zones()
 	_add_paths()
 	_add_walls()
+	_add_zone_dividers()  # long border walls; gates are the only short crossings
 	_add_zone_structure()
 	_add_toxin_pads()
 	_spawn_wrecks()
@@ -160,6 +161,49 @@ func _make_wall(wall_name: String, pos: Vector2, size: Vector2) -> void:
 	visual.color = WALL_COLOR
 	body.add_child(visual)
 	add_child(body)
+
+
+## Seal zone borders so shortcut gates matter. Detour = other zones / pay metal.
+## Opening must match MapPoi gate plug (~90px) so open gates are passable.
+const DIVIDER_THICK := 48.0
+const GATE_PASS_GAP := 96.0
+
+
+func _add_zone_dividers() -> void:
+	var half := MAP_HALF
+	# A|B border (x=0, north half) — gate at (0, -1200)
+	_divider_vertical(0.0, -half, 0.0, -1200.0, GATE_PASS_GAP)
+	# A|C border (y=0, west half) — gate at (-1200, 0)
+	_divider_horizontal(0.0, -half, 0.0, -1200.0, GATE_PASS_GAP)
+	# B|D border (y=0, east half) — gate at (1200, 0)
+	_divider_horizontal(0.0, 0.0, half, 1200.0, GATE_PASS_GAP)
+	# C|D stays open (south path) so map is not a hard four-box prison.
+
+
+func _divider_vertical(x: float, y0: float, y1: float, gap_y: float, gap: float) -> void:
+	var lo := minf(y0, y1)
+	var hi := maxf(y0, y1)
+	var g0 := gap_y - gap * 0.5
+	var g1 := gap_y + gap * 0.5
+	if g0 > lo + 4.0:
+		var h := g0 - lo
+		_make_wall("DivV_a_%.0f" % x, Vector2(x, lo + h * 0.5), Vector2(DIVIDER_THICK, h))
+	if hi > g1 + 4.0:
+		var h2 := hi - g1
+		_make_wall("DivV_b_%.0f" % x, Vector2(x, g1 + h2 * 0.5), Vector2(DIVIDER_THICK, h2))
+
+
+func _divider_horizontal(y: float, x0: float, x1: float, gap_x: float, gap: float) -> void:
+	var lo := minf(x0, x1)
+	var hi := maxf(x0, x1)
+	var g0 := gap_x - gap * 0.5
+	var g1 := gap_x + gap * 0.5
+	if g0 > lo + 4.0:
+		var w := g0 - lo
+		_make_wall("DivH_a_%.0f" % y, Vector2(lo + w * 0.5, y), Vector2(w, DIVIDER_THICK))
+	if hi > g1 + 4.0:
+		var w2 := hi - g1
+		_make_wall("DivH_b_%.0f" % y, Vector2(g1 + w2 * 0.5, y), Vector2(w2, DIVIDER_THICK))
 
 
 func _add_zone_structure() -> void:

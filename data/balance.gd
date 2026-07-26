@@ -71,14 +71,16 @@ const SILENCER_ATTACK_INTERVAL := 1.05
 const SILENCER_AURA_RADIUS := 280.0
 const SILENCER_COOLDOWN_MULT := 3.2  # turrets crawl inside ring
 
-const CALLER_HP := 78.0
-const CALLER_SPEED := 54.0
-const CALLER_DAMAGE := 8.0
-const CALLER_ATTACK_INTERVAL := 1.2
-const CALLER_SUMMON_INTERVAL := 5.0
-const CALLER_SUMMON_WINDUP := 0.55
+const CALLER_HP := 240.0           # backliner; not 2-shot by dual guns
+const CALLER_SPEED := 68.0         # kites hard
+const CALLER_DAMAGE := 5.0         # not a melee threat
+const CALLER_ATTACK_INTERVAL := 1.5
+const CALLER_SUMMON_INTERVAL := 4.5
+const CALLER_SUMMON_WINDUP := 0.5
 const CALLER_SUMMON_COUNT := 3
 const CALLER_MAX_LIVE_SUMMONS := 8
+const CALLER_PREFER_MIN := 300.0   # stay outside gun turret range (160)
+const CALLER_PREFER_MAX := 400.0
 
 const EXECUTOR_HP := 1750.0        # longer C/D finale
 const EXECUTOR_SPEED := 44.0

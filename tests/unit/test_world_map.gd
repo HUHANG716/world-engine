@@ -78,6 +78,19 @@ func test_world_map_has_pois_and_toxin() -> void:
 	assert_eq(elites, 4)
 
 
+func test_world_map_has_zone_dividers() -> void:
+	var wm: WorldMap = preload("res://scenes/run/world_map.tscn").instantiate() as WorldMap
+	add_child_autofree(wm)
+	await get_tree().process_frame
+	var divs := 0
+	for c in wm.get_children():
+		var n := str(c.name)
+		if n.begins_with("DivV_") or n.begins_with("DivH_"):
+			divs += 1
+	# 3 borders × 2 segments each
+	assert_eq(divs, 6)
+
+
 func test_run_includes_world_map_before_machine() -> void:
 	var run: Node = preload("res://scenes/run/run.tscn").instantiate()
 	add_child_autofree(run)

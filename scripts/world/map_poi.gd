@@ -67,21 +67,22 @@ func _build_visual() -> void:
 
 
 func _build_gate_barrier() -> void:
-	## Permanent wing walls + openable center plug so the path is sealed.
+	## Center plug fills the world divider gap; short wings for readable gate facade.
+	## WorldMap._add_zone_dividers seals the rest of the border (long detours).
 	## h: barrier along Y (blocks moving along X). v: barrier along X (blocks moving along Y).
-	var wing := 220.0
-	var thick := 36.0
-	var gap := 70.0
+	var wing := 80.0
+	var thick := 44.0
+	var gap := 96.0  # match WorldMap.GATE_PASS_GAP
 	if gate_axis == "v":
 		# Horizontal wall pieces (block north-south travel through path)
 		_add_solid(Vector2(-(gap * 0.5 + wing * 0.5), 0), Vector2(wing, thick), true)
 		_add_solid(Vector2(gap * 0.5 + wing * 0.5, 0), Vector2(wing, thick), true)
-		_add_solid(Vector2.ZERO, Vector2(gap + 8.0, thick + 4.0), false)  # openable center
+		_add_solid(Vector2.ZERO, Vector2(gap + 4.0, thick + 6.0), false)  # openable center
 	else:
 		# Vertical wall pieces (block east-west travel)
 		_add_solid(Vector2(0, -(gap * 0.5 + wing * 0.5)), Vector2(thick, wing), true)
 		_add_solid(Vector2(0, gap * 0.5 + wing * 0.5), Vector2(thick, wing), true)
-		_add_solid(Vector2.ZERO, Vector2(thick + 4.0, gap + 8.0), false)
+		_add_solid(Vector2.ZERO, Vector2(thick + 6.0, gap + 4.0), false)
 
 
 func _add_solid(local_pos: Vector2, size: Vector2, permanent: bool) -> void:
@@ -217,7 +218,7 @@ func _try_open_gate() -> bool:
 			b.queue_free()
 	if _label:
 		_label.text = "✅"
-	_toast("🚧 捷径闸已开启（-%d 金属）" % gate_cost, Color(0.6, 1.0, 0.7))
+	_toast("🚧 干道闸开启 · 捷径打通（-%d 金属）" % gate_cost, Color(0.6, 1.0, 0.7))
 	return true
 
 
