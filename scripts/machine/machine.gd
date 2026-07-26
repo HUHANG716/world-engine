@@ -160,7 +160,7 @@ func apply_damage_to_cell(cell: Vector2i, amount: float) -> void:
 			if hud and hud.has_method("hit_pulse") and amount >= 8.0:
 				hud.hit_pulse(0.12)
 		if RunState.core_hp <= 0.0:
-			RunState.end_run(false)
+			RunState.finish_expedition(RunState.Outcome.DEFEAT)
 		return
 	view.hp -= amount
 	view.refresh_damage_visual()

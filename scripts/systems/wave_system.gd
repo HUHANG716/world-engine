@@ -86,17 +86,6 @@ func _process_expedition(delta: float) -> void:
 		expedition_wave_cleared.emit()
 
 
-func debug_force_prepare() -> void:
-	if logic.state == WaveLogic.State.IDLE:
-		logic.force_prepare(_active_prepare_time())
-
-
-func reset_for_next_beacon() -> void:
-	logic.reset_for_next_beacon()
-	_prev_state = WaveLogic.State.IDLE
-	_clear_spawn_state()
-
-
 func debug_mark_wave_cleared() -> void:
 	logic.wave_cleared = true
 	logic.state = WaveLogic.State.DONE
@@ -115,70 +104,17 @@ func _clear_spawn_state() -> void:
 
 
 func _process(delta: float) -> void:
-	if RunState.run_over:
+	if RunState.run_over or not expedition_active:
 		return
-	if expedition_active:
-		_process_expedition(delta)
-		return
-	var beacon_sys := _beacon_system()
-	if beacon_sys == null or not beacon_sys.pending_reward:
-		logic.on_repair(RunState.repair, _active_prepare_time())
-	logic.tick(delta)
-	_tick_pulses_and_queue(delta)
-	_update_banner()
-	if _prev_state != WaveLogic.State.PREPARE and logic.state == WaveLogic.State.PREPARE:
-		_clear_ambient_enemies()
-		_flash_prepare_alert()
-	if _prev_state != WaveLogic.State.COMBAT and logic.state == WaveLogic.State.COMBAT:
-		if beacon_sys:
-			beacon_sys.begin_combat_on_active()
-		_begin_combat_spawns()
-		logic.notify_combat_spawned()
-	_prev_state = logic.state
-	if logic.state == WaveLogic.State.COMBAT:
-		if _wave_fully_cleared():
-			logic.notify_enemies_cleared()
-			_on_wave_cleared(beacon_sys)
-	elif logic.state == WaveLogic.State.DONE and beacon_sys != null and not beacon_sys.pending_reward:
-		if not beacon_sys.get_logic().all_done():
-			logic.reset_for_next_beacon()
-			_prev_state = WaveLogic.State.IDLE
-			_clear_spawn_state()
+	_process_expedition(delta)
 
 
 func _active_zone_id() -> String:
-	if expedition_active and not RunState.current_encounter.is_empty():
-		return str(RunState.current_encounter.get("profile_id", "b"))
-	var bs := _beacon_system()
-	if bs == null:
-		return "b"
-	var id := bs.get_logic().active_id
-	return id if id != "" else "b"
+	return str(RunState.current_encounter.get("profile_id", "b"))
 
 
 func _active_diff() -> Dictionary:
 	return Balance.zone_diff(_active_zone_id())
-
-
-func _active_prepare_time() -> float:
-	return float(_active_diff().get("prepare", Balance.PREPARE_TIME))
-
-
-func _beacon_system() -> BeaconSystem:
-	return get_tree().get_first_node_in_group("beacon_system") as BeaconSystem
-
-
-func _clear_ambient_enemies() -> void:
-	var amb := get_tree().get_first_node_in_group("ambient_spawn_system")
-	if amb != null and amb.has_method("clear_ambient"):
-		amb.clear_ambient()
-	else:
-		for n in get_tree().get_nodes_in_group("ambient_enemies"):
-			if not is_instance_valid(n):
-				continue
-			if n.is_in_group("outpost_guards"):
-				continue
-			n.queue_free()
 
 
 func _wave_enemies_cleared() -> bool:
@@ -197,23 +133,6 @@ func _wave_fully_cleared() -> bool:
 	if not _spawn_queue.is_empty():
 		return false
 	return _wave_enemies_cleared()
-
-
-func _on_wave_cleared(beacon_sys: BeaconSystem) -> void:
-	_clear_spawn_state()
-	if beacon_sys == null:
-		if logic.should_win(RunState.repair):
-			RunState.end_run(true)
-		return
-	beacon_sys.on_wave_cleared_for_reward()
-	var reward_sys := get_tree().get_first_node_in_group("reward_system")
-	if reward_sys != null:
-		return
-	var all_done: bool = beacon_sys.finish_reward_and_advance()
-	logic.reset_for_next_beacon()
-	_prev_state = WaveLogic.State.IDLE
-	if all_done:
-		RunState.end_run(true)
 
 
 func _begin_combat_spawns() -> void:
@@ -417,7 +336,3 @@ func _update_banner() -> void:
 		hud.set_wave_banner("")
 
 
-func _flash_prepare_alert() -> void:
-	var hud := get_tree().get_first_node_in_group("hud")
-	if hud and hud.has_method("flash_wave_alert"):
-		hud.flash_wave_alert()

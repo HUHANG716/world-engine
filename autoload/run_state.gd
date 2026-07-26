@@ -5,7 +5,6 @@ signal energy_changed(current: float, cap: float)
 signal core_hp_changed(current: float, max_hp: float)
 signal repair_changed(value: float)
 signal build_mode_changed(active: bool)
-signal run_ended(won: bool)
 signal expedition_phase_changed(value: int)
 signal expedition_ended(outcome: int)
 
@@ -132,11 +131,6 @@ func finish_expedition(next_outcome: int) -> void:
 	run_over = true
 	set_expedition_phase(ExpeditionPhase.COMPLETE)
 	expedition_ended.emit(outcome)
-	run_ended.emit(outcome == Outcome.VICTORY)
-
-
-func end_run(won: bool) -> void:
-	finish_expedition(Outcome.VICTORY if won else Outcome.DEFEAT)
 
 
 func _ensure_input() -> void:

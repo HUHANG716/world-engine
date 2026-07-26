@@ -1,7 +1,7 @@
-[gd_scene load_steps=21 format=3 uid="uid://crun0000000001"]
+[gd_scene load_steps=18 format=3 uid="uid://crun0000000001"]
 
 [ext_resource type="Script" path="res://scripts/run/run_root.gd" id="1_run"]
-[ext_resource type="PackedScene" uid="uid://cworldmap000001" path="res://scenes/run/world_map.tscn" id="2_wmap"]
+[ext_resource type="PackedScene" uid="uid://cwasteland00001" path="res://scenes/run/wasteland.tscn" id="2_waste"]
 [ext_resource type="PackedScene" uid="uid://cmachine0000001" path="res://scenes/run/machine.tscn" id="3_machine"]
 [ext_resource type="Script" path="res://scripts/systems/energy_runtime.gd" id="4_energy"]
 [ext_resource type="Script" path="res://scripts/systems/harvest_system.gd" id="5_harvest"]
@@ -13,21 +13,18 @@
 [ext_resource type="Script" path="res://scripts/systems/turret_system.gd" id="11_turret"]
 [ext_resource type="PackedScene" uid="uid://cresultmodal001" path="res://ui/result_modal.tscn" id="12_result"]
 [ext_resource type="PackedScene" uid="uid://cdebugpanel0001" path="res://ui/debug_panel.tscn" id="13_debug"]
-[ext_resource type="Script" path="res://scripts/systems/beacon_system.gd" id="14_beacon"]
 [ext_resource type="Script" path="res://scripts/systems/reward_system.gd" id="15_reward"]
 [ext_resource type="PackedScene" uid="uid://crewardpanel0001" path="res://ui/reward_panel.tscn" id="16_rpanel"]
-[ext_resource type="Script" path="res://scripts/systems/zone_hazard_system.gd" id="17_hazard"]
-[ext_resource type="Script" path="res://scripts/systems/ambient_spawn_system.gd" id="18_ambient"]
-[ext_resource type="Script" path="res://scripts/systems/explore_fog.gd" id="19_fog"]
 [ext_resource type="Script" path="res://scripts/systems/command_system.gd" id="20_cmd"]
+[ext_resource type="Script" path="res://scripts/systems/expedition_system.gd" id="20_expedition"]
 
 [node name="Run" type="Node2D"]
 script = ExtResource("1_run")
 
-[node name="WorldMap" parent="." instance=ExtResource("2_wmap")]
+[node name="Wasteland" parent="." instance=ExtResource("2_waste")]
 
 [node name="Machine" parent="." instance=ExtResource("3_machine")]
-position = Vector2(-1700, -1350)
+position = Vector2(0, 0)
 
 [node name="Systems" type="Node" parent="."]
 
@@ -44,23 +41,11 @@ script = ExtResource("6_repair")
 process_mode = 3
 script = ExtResource("7_build")
 
-[node name="BeaconSystem" type="Node" parent="Systems"]
-script = ExtResource("14_beacon")
-
 [node name="WaveSystem" type="Node" parent="Systems"]
 script = ExtResource("10_wave")
 
 [node name="TurretSystem" type="Node" parent="Systems"]
 script = ExtResource("11_turret")
-
-[node name="ZoneHazardSystem" type="Node" parent="Systems"]
-script = ExtResource("17_hazard")
-
-[node name="AmbientSpawnSystem" type="Node" parent="Systems"]
-script = ExtResource("18_ambient")
-
-[node name="ExploreFog" type="Node" parent="Systems"]
-script = ExtResource("19_fog")
 
 [node name="CommandSystem" type="Node" parent="Systems"]
 script = ExtResource("20_cmd")
@@ -68,6 +53,10 @@ script = ExtResource("20_cmd")
 [node name="RewardSystem" type="Node" parent="Systems"]
 process_mode = 3
 script = ExtResource("15_reward")
+
+[node name="ExpeditionSystem" type="Node" parent="Systems"]
+process_mode = 3
+script = ExtResource("20_expedition")
 
 [node name="UI" type="Node" parent="."]
 

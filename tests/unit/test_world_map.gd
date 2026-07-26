@@ -85,19 +85,6 @@ func test_world_map_has_corridor_walls_not_dividers() -> void:
 	assert_eq(corridors, WorldMap.wall_segments().size())
 
 
-func test_run_includes_world_map_before_machine() -> void:
-	var run: Node = preload("res://scenes/run/run.tscn").instantiate()
-	add_child_autofree(run)
-	await get_tree().process_frame
-	assert_true(run.has_node("WorldMap"))
-	assert_true(run.has_node("Machine"))
-	var w_idx := run.get_node("WorldMap").get_index()
-	var m_idx := run.get_node("Machine").get_index()
-	assert_lt(w_idx, m_idx)
-	var machine: Node2D = run.get_node("Machine") as Node2D
-	assert_lt(machine.position.distance_to(Vector2(-1700, -1350)), 100.0)
-
-
 func test_zone_wrecks_clamped_inside_map() -> void:
 	var wm: WorldMap = preload("res://scenes/run/world_map.tscn").instantiate() as WorldMap
 	add_child_autofree(wm)

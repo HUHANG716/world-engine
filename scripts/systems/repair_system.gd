@@ -29,28 +29,20 @@ static func compute_repair(current: float, weight: float, delta: float, throttle
 func _process(delta: float) -> void:
 	if RunState.run_over or RunState.build_mode:
 		return
+	if RunState.expedition_phase != RunState.ExpeditionPhase.COMBAT:
+		return
+	if StringName(RunState.current_encounter.get("objective_id", &"")) != &"repair":
+		return
 	var machine := get_tree().get_first_node_in_group("machine") as Machine
-	if machine == null:
+	var target := get_tree().get_first_node_in_group("repair_point") as RepairPoint
+	if machine == null or target == null or not target.visible:
+		return
+	if machine.global_position.distance_to(target.global_position) > Balance.REPAIR_RANGE:
 		return
 	var weight := purifier_weight(machine)
 	if weight <= 0.0:
 		return
-	var beacon_system := get_tree().get_first_node_in_group("beacon_system") as BeaconSystem
-	if beacon_system == null:
-		return
-	var logic := beacon_system.get_logic()
-	if logic.active_id == "" or logic.get_state(logic.active_id) != BeaconLogic.State.ACTIVE:
-		return
-	var target := beacon_system.get_active_world_position()
-	if machine.global_position.distance_to(target) > Balance.REPAIR_RANGE:
-		return
 	var energy_rt := get_tree().get_first_node_in_group("energy_runtime") as EnergyRuntime
-	var throttle := 1.0
-	if energy_rt != null:
-		throttle = energy_rt.get_throttle()
-	if throttle <= 0.0:
-		return
-	var amount := Balance.REPAIR_RATE * weight * delta * throttle * RunBuffs.repair_mult()
-	logic.add_repair(amount)
-	RunState.repair = logic.get_active_repair()
+	var throttle := energy_rt.get_throttle() if energy_rt else 1.0
+	RunState.repair = compute_repair(RunState.repair, weight, delta, throttle)
 	RunState.repair_changed.emit(RunState.repair)

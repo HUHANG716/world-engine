@@ -33,7 +33,8 @@ func test_core_damage_ends_run_on_death() -> void:
 	machine.apply_damage_to_cell(Vector2i.ZERO, RunState.core_hp_max)
 	assert_eq(RunState.core_hp, 0.0)
 	assert_true(RunState.run_over)
-	assert_signal_emitted(RunState, "run_ended")
+	assert_signal_emitted(RunState, "expedition_ended")
+	assert_eq(RunState.outcome, RunState.Outcome.DEFEAT)
 
 
 func test_core_damage_clamps_and_does_not_double_end() -> void:
@@ -43,16 +44,18 @@ func test_core_damage_clamps_and_does_not_double_end() -> void:
 	machine.apply_damage_to_cell(Vector2i.ZERO, 999.0)
 	assert_eq(RunState.core_hp, 0.0)
 	assert_true(RunState.run_over)
-	RunState.end_run(true)
+	RunState.finish_expedition(RunState.Outcome.VICTORY)
 	assert_true(RunState.run_over)
+	assert_eq(RunState.outcome, RunState.Outcome.DEFEAT)
 
 
-func test_result_modal_shows_on_lose() -> void:
+func test_result_modal_shows_on_defeat() -> void:
 	assert_false(modal.visible)
 	RunState.elapsed = 125.0
 	RunState.modules_built = 3
-	RunState.metal_spent = 40
-	RunState.end_run(false)
+	RunState.insured_scrap_core = 4
+	RunState.add_uninsured_scrap(2)
+	RunState.finish_expedition(RunState.Outcome.DEFEAT)
 	await get_tree().process_frame
 	assert_true(modal.visible)
 	assert_true(get_tree().paused)
@@ -61,13 +64,22 @@ func test_result_modal_shows_on_lose() -> void:
 	assert_eq(title.text, "💥 核心损毁")
 	assert_string_contains(stats.text, "02:05")
 	assert_string_contains(stats.text, "建造模块 3")
-	assert_string_contains(stats.text, "消耗金属 40")
+	assert_string_contains(stats.text, "已保险 4")
+	assert_string_contains(stats.text, "本段损失 2")
 
 
-func test_result_modal_shows_on_win() -> void:
-	RunState.end_run(true)
+func test_result_modal_shows_on_retreat() -> void:
+	RunState.finish_expedition(RunState.Outcome.RETREATED)
+	await get_tree().process_frame
+	assert_true(modal.visible)
+	var title: Label = modal.get_node("Center/Panel/Margin/VBox/Title")
+	assert_eq(title.text, "🏠 安全撤离")
+
+
+func test_result_modal_shows_on_victory() -> void:
+	RunState.finish_expedition(RunState.Outcome.VICTORY)
 	await get_tree().process_frame
 	assert_true(modal.visible)
 	assert_true(get_tree().paused)
 	var title: Label = modal.get_node("Center/Panel/Margin/VBox/Title")
-	assert_eq(title.text, "🌍 世界已修复")
+	assert_eq(title.text, "🏁 远征完成")

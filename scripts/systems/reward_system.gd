@@ -4,7 +4,6 @@ extends Node
 signal offer_finished
 
 var _showing: bool = false
-var _manual_offer: bool = false
 
 
 func _ready() -> void:
@@ -44,7 +43,7 @@ func _connect_panel() -> void:
 func offer_protocol() -> bool:
 	if _showing:
 		return false
-	_open_pick(true)
+	_open_pick()
 	return true
 
 
@@ -53,20 +52,8 @@ func _on_panel_choice(id: StringName) -> void:
 		choose(id)
 
 
-func _process(_delta: float) -> void:
-	if RunState.run_over:
-		return
-	if _showing:
-		return
-	var beacon_sys := _beacon_system()
-	if beacon_sys == null or not beacon_sys.pending_reward:
-		return
-	_open_pick(false)
-
-
-func _open_pick(manual: bool = false) -> void:
+func _open_pick() -> void:
 	_showing = true
-	_manual_offer = manual
 	get_tree().paused = true
 	var entries := RunBuffs.load_pool_entries()
 	var ids := BuffOfferLogic.pick_three(entries)
@@ -84,39 +71,14 @@ func choose(id: StringName) -> void:
 	if not _showing:
 		return
 	_showing = false
-	var was_manual := _manual_offer
-	_manual_offer = false
 	var def := RunBuffs.get_def(id)
 	if def:
 		RunBuffs.apply_buff_def(def)
-		var hud := get_tree().get_first_node_in_group("hud")
-		if hud and hud.has_method("show_toast"):
-			var icon := def.emoji if def.emoji != "" else "✨"
-			hud.show_toast("%s 获得：%s" % [icon, def.display_name], Color(0.85, 1.0, 0.55), 1.8)
 	var panel := _reward_panel()
-	if panel and panel.has_method("hide_panel"):
+	if panel:
 		panel.hide_panel()
 	get_tree().paused = false
-	if was_manual:
-		offer_finished.emit()
-	else:
-		_finish_reward()
-
-
-func _finish_reward() -> void:
-	var beacon_sys := _beacon_system()
-	if beacon_sys == null:
-		return
-	var all_done: bool = beacon_sys.finish_reward_and_advance()
-	var wave := get_tree().get_first_node_in_group("wave_system")
-	if wave != null and wave.has_method("reset_for_next_beacon"):
-		wave.reset_for_next_beacon()
-	if all_done:
-		RunState.end_run(true)
-
-
-func _beacon_system() -> BeaconSystem:
-	return get_tree().get_first_node_in_group("beacon_system") as BeaconSystem
+	offer_finished.emit()
 
 
 func _reward_panel() -> Node:
