@@ -33,6 +33,9 @@ var uninsured_scrap_core: int = 0
 var insured_scrap_core: int = 0
 var lost_scrap_core: int = 0
 var home_days_advanced: int = 0
+var base_module_ids: Dictionary = {}
+var base_destroyed: Dictionary = {}
+var temporary_cells: Dictionary = {}
 
 
 func _ready() -> void:
@@ -63,10 +66,29 @@ func reset() -> void:
 	insured_scrap_core = 0
 	lost_scrap_core = 0
 	home_days_advanced = 0
+	clear_chassis_tracking()
 	metal_changed.emit(metal)
 	energy_changed.emit(energy, energy_cap)
 	core_hp_changed.emit(core_hp, core_hp_max)
 	repair_changed.emit(repair)
+
+
+func register_base_cell(cell: Vector2i, id: StringName) -> void:
+	base_module_ids[cell] = id
+
+
+func mark_base_destroyed(cell: Vector2i) -> void:
+	base_destroyed[cell] = true
+
+
+func register_temporary_cell(cell: Vector2i) -> void:
+	temporary_cells[cell] = true
+
+
+func clear_chassis_tracking() -> void:
+	base_module_ids.clear()
+	base_destroyed.clear()
+	temporary_cells.clear()
 
 
 func add_metal(amount: int) -> void:
@@ -129,6 +151,13 @@ func finish_expedition(next_outcome: int) -> void:
 		discard_uninsured_scrap()
 	outcome = next_outcome
 	run_over = true
+	MetaProgress.ensure_base_chassis()
+	MetaProgress.base_chassis = ChassisLogic.sync_from_run(
+		MetaProgress.base_chassis,
+		base_module_ids,
+		base_destroyed
+	)
+	MetaProgress.save()
 	set_expedition_phase(ExpeditionPhase.COMPLETE)
 	expedition_ended.emit(outcome)
 

@@ -35,3 +35,21 @@ func test_defeat_discards_only_uninsured_cargo() -> void:
 	assert_eq(RunState.uninsured_scrap_core, 0)
 	assert_eq(RunState.lost_scrap_core, 3)
 	assert_eq(RunState.outcome, RunState.Outcome.DEFEAT)
+
+
+func test_finish_expedition_syncs_base_damage_to_meta() -> void:
+	MetaProgress.base_chassis = ChassisLogic.default_chassis()
+	MetaProgress.scrap_core = 0
+	RunState.reset()
+	RunState.begin_expedition(1)
+	RunState.register_base_cell(Vector2i(0, 0), &"core")
+	RunState.register_base_cell(Vector2i(1, 0), &"leg")
+	RunState.register_base_cell(Vector2i(-1, 0), &"leg")
+	RunState.mark_base_destroyed(Vector2i(1, 0))
+	RunState.finish_expedition(RunState.Outcome.DEFEAT)
+	var found := false
+	for e in MetaProgress.base_chassis:
+		if e["cell"] == [1, 0]:
+			assert_true(bool(e["destroyed"]))
+			found = true
+	assert_true(found)
