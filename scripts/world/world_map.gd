@@ -8,11 +8,19 @@ const PATH_COLOR := Color(0.35, 0.38, 0.32, 0.55)
 const TOXIN_COLOR := Color(0.35, 0.75, 0.25, 0.28)
 
 const ZONES: Array[Dictionary] = [
-	{"id": "a", "name": "荒原", "display": "荒原信标", "center": Vector2(-1200, -1200), "color": Color("2C3E50"), "wrecks": 7, "wreck_metal": 26.0},
-	{"id": "b", "name": "工业", "display": "工业信标", "center": Vector2(1200, -1200), "color": Color("4A3728"), "wrecks": 9, "wreck_metal": 34.0},
-	{"id": "c", "name": "污染", "display": "污染信标", "center": Vector2(-1200, 1200), "color": Color("3D2E4A"), "wrecks": 7, "wreck_metal": 28.0},
-	{"id": "d", "name": "修复核", "display": "核心信标", "center": Vector2(1200, 1200), "color": Color("3D4A2E"), "wrecks": 6, "wreck_metal": 32.0},
+	{"id": "a", "name": "荒原", "display": "荒原信标", "center": Vector2(-1700, -1500), "color": Color("2C3E50"), "wrecks": 7, "wreck_metal": 26.0},
+	{"id": "b", "name": "工业", "display": "工业信标", "center": Vector2(1100, -1800), "color": Color("4A3728"), "wrecks": 9, "wreck_metal": 34.0},
+	{"id": "c", "name": "污染", "display": "污染信标", "center": Vector2(-1800, 900), "color": Color("3D2E4A"), "wrecks": 7, "wreck_metal": 28.0},
+	{"id": "d", "name": "修复核", "display": "核心信标", "center": Vector2(1600, 1400), "color": Color("3D4A2E"), "wrecks": 6, "wreck_metal": 32.0},
 ]
+
+
+static func zone_center(id: String) -> Vector2:
+	for z in ZONES:
+		if str(z["id"]) == id:
+			return z["center"] as Vector2
+	return Vector2.ZERO
+
 
 ## Farther spread so exploration walks longer.
 const WRECK_OFFSETS: Array[Vector2] = [

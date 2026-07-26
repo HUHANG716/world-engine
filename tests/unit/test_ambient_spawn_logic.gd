@@ -1,11 +1,16 @@
 extends GutTest
 
 
-func test_zone_at_quadrants() -> void:
-	assert_eq(AmbientSpawnLogic.zone_at(Vector2(-100, -100)), "a")
-	assert_eq(AmbientSpawnLogic.zone_at(Vector2(100, -100)), "b")
-	assert_eq(AmbientSpawnLogic.zone_at(Vector2(-100, 100)), "c")
-	assert_eq(AmbientSpawnLogic.zone_at(Vector2(100, 100)), "d")
+func test_zone_at_nearest_center() -> void:
+	var a: Vector2 = WorldMap.zone_center("a")
+	var b: Vector2 = WorldMap.zone_center("b")
+	assert_eq(AmbientSpawnLogic.zone_at(a), "a")
+	assert_eq(AmbientSpawnLogic.zone_at(b), "b")
+	assert_eq(AmbientSpawnLogic.zone_at(a + Vector2(40, 40)), "a")
+	# Midpoint bias: slightly closer to a
+	var mid := (a + b) * 0.5
+	var toward_a := mid.lerp(a, 0.1)
+	assert_eq(AmbientSpawnLogic.zone_at(toward_a), "a")
 
 
 func test_needed_respects_zone_and_global_cap() -> void:

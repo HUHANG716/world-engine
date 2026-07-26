@@ -25,15 +25,9 @@ func test_beacons_at_zone_centers() -> void:
 	var wm: Node = preload("res://scenes/run/world_map.tscn").instantiate()
 	add_child_autofree(wm)
 	await get_tree().process_frame
-	var expected := {
-		"a": Vector2(-1200, -1200),
-		"b": Vector2(1200, -1200),
-		"c": Vector2(-1200, 1200),
-		"d": Vector2(1200, 1200),
-	}
 	for n in wm.get_tree().get_nodes_in_group("beacons"):
 		var b := n as Beacon
-		var pos: Vector2 = expected[b.id]
+		var pos: Vector2 = WorldMap.zone_center(b.id)
 		assert_almost_eq(b.global_position.x, pos.x, 1.0)
 		assert_almost_eq(b.global_position.y, pos.y, 1.0)
 
@@ -45,12 +39,9 @@ func test_wrecks_per_zone_near_centers() -> void:
 	var wrecks := wm.get_tree().get_nodes_in_group("metal_wrecks")
 	assert_gte(wrecks.size(), 18)
 	assert_lte(wrecks.size(), 45)
-	var centers := [
-		Vector2(-1200, -1200),
-		Vector2(1200, -1200),
-		Vector2(-1200, 1200),
-		Vector2(1200, 1200),
-	]
+	var centers: Array[Vector2] = []
+	for z in WorldMap.ZONES:
+		centers.append(z["center"] as Vector2)
 	# Zone-table wrecks only (name MetalWreck*); POI rich-mine wrecks may sit far out.
 	for n in wrecks:
 		var w := n as Node2D

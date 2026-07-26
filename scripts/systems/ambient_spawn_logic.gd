@@ -13,13 +13,16 @@ const GLOBAL_CAP := 10
 
 
 static func zone_at(pos: Vector2) -> String:
-	if pos.x < 0.0 and pos.y < 0.0:
-		return "a"
-	if pos.x >= 0.0 and pos.y < 0.0:
-		return "b"
-	if pos.x < 0.0 and pos.y >= 0.0:
-		return "c"
-	return "d"
+	var best_id := "a"
+	var best_d := INF
+	for z in WorldMap.ZONES:
+		var c: Vector2 = z["center"] as Vector2
+		var d := pos.distance_squared_to(c)
+		if d < best_d:
+			best_d = d
+			best_id = str(z["id"])
+	return best_id
+
 
 
 ## 0..1 from active beacon repair % (map pressure).
