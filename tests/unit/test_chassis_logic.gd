@@ -56,3 +56,18 @@ func test_repair_rejects_healthy() -> void:
 	var ch := ChassisLogic.default_chassis()
 	var result := ChassisLogic.apply_repair(ch, 1, 0)
 	assert_false(bool(result["ok"]))
+
+
+func test_meta_default_chassis_on_empty_save_fields() -> void:
+	MetaProgress.base_chassis = []
+	MetaProgress.ensure_base_chassis()
+	assert_eq(MetaProgress.base_chassis.size(), 3)
+
+
+func test_try_repair_spends_scrap_core() -> void:
+	MetaProgress.base_chassis = ChassisLogic.default_chassis()
+	MetaProgress.base_chassis[1]["destroyed"] = true
+	MetaProgress.scrap_core = 20
+	assert_true(MetaProgress.try_repair_base_module(1, 0))
+	assert_eq(MetaProgress.scrap_core, 20 - ChassisLogic.repair_cost(&"leg"))
+	assert_false(bool(MetaProgress.base_chassis[1]["destroyed"]))
