@@ -123,3 +123,15 @@ func test_pulse_plan_by_zone() -> void:
 	assert_eq(WaveLogic.pulse_plan("d").size(), 3)
 	assert_almost_eq(float(WaveLogic.pulse_plan("b")[1]["t"]), 6.5, 0.01)
 	assert_gt(float(WaveLogic.pulse_plan("d")[2]["t"]), float(WaveLogic.pulse_plan("d")[1]["t"]))
+
+
+func test_survive_plan_spans_the_objective_timer() -> void:
+	var plan := WaveLogic.pulse_plan_for("b", &"survive")
+	assert_eq(plan.size(), 5)
+	assert_eq(float(plan[0]["t"]), 0.0)
+	assert_gte(float(plan[-1]["t"]), 28.0)
+
+
+func test_non_survive_plan_reuses_existing_profile() -> void:
+	assert_eq(WaveLogic.pulse_plan_for("c", &"purge"), WaveLogic.pulse_plan("c"))
+	assert_eq(WaveLogic.pulse_plan_for("c", &"repair"), WaveLogic.pulse_plan("c"))

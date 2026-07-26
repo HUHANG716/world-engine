@@ -18,7 +18,11 @@ const SPAWN_OFFSETS: Array[Vector2] = [
 
 const STAGGER_INTERVAL := 0.28  # seconds between individual unit spawns
 
+signal expedition_wave_cleared
+
 var logic: WaveLogic = WaveLogic.new()
+var expedition_active: bool = false
+var _expedition_objective: StringName = &""
 var _prev_state: WaveLogic.State = WaveLogic.State.IDLE
 var _pulse_power: float = 1.0
 var _pulse_diff: Dictionary = {}
@@ -46,6 +50,40 @@ const CHARGER_SCENE := preload("res://scenes/run/enemies/charger.tscn")
 
 func _ready() -> void:
 	add_to_group("wave_system")
+
+
+func start_expedition_encounter(encounter: Dictionary) -> bool:
+	if expedition_active:
+		return false
+	expedition_active = true
+	_expedition_objective = StringName(encounter.get("objective_id", &"purge"))
+	logic.state = WaveLogic.State.COMBAT
+	_prev_state = WaveLogic.State.COMBAT
+	_begin_combat_spawns()
+	logic.notify_combat_spawned()
+	return true
+
+
+func stop_expedition_encounter(clear_enemies: bool = true) -> void:
+	expedition_active = false
+	_expedition_objective = &""
+	logic.reset_for_next_beacon()
+	_prev_state = WaveLogic.State.IDLE
+	_clear_spawn_state()
+	if clear_enemies:
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(enemy):
+				enemy.queue_free()
+
+
+func _process_expedition(delta: float) -> void:
+	_tick_pulses_and_queue(delta)
+	_update_banner()
+	if _wave_fully_cleared():
+		expedition_active = false
+		logic.state = WaveLogic.State.DONE
+		_clear_spawn_state()
+		expedition_wave_cleared.emit()
 
 
 func debug_force_prepare() -> void:
@@ -79,6 +117,9 @@ func _clear_spawn_state() -> void:
 func _process(delta: float) -> void:
 	if RunState.run_over:
 		return
+	if expedition_active:
+		_process_expedition(delta)
+		return
 	var beacon_sys := _beacon_system()
 	if beacon_sys == null or not beacon_sys.pending_reward:
 		logic.on_repair(RunState.repair, _active_prepare_time())
@@ -106,6 +147,8 @@ func _process(delta: float) -> void:
 
 
 func _active_zone_id() -> String:
+	if expedition_active and not RunState.current_encounter.is_empty():
+		return str(RunState.current_encounter.get("profile_id", "b"))
 	var bs := _beacon_system()
 	if bs == null:
 		return "b"
@@ -177,7 +220,7 @@ func _begin_combat_spawns() -> void:
 	_clear_spawn_state()
 	_pulse_diff = _active_diff()
 	_pulse_power = float(_pulse_diff.get("power", 1.0))
-	_pulses = WaveLogic.pulse_plan(_active_zone_id()).duplicate(true)
+	_pulses = WaveLogic.pulse_plan_for(_active_zone_id(), _expedition_objective).duplicate(true)
 	_pulse_plan_total = _pulses.size()
 	_pulse_index = 0
 	_combat_elapsed = 0.0

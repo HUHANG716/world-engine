@@ -140,6 +140,18 @@ static func boss_on_final_pulse(zone_id: String) -> bool:
 	return zone_id == "c" or zone_id == "d"
 
 
+static func pulse_plan_for(profile_id: String, objective_id: StringName) -> Array:
+	if objective_id != &"survive":
+		return pulse_plan(profile_id)
+	return [
+		{"t": 0.0, "frac": 0.45},
+		{"t": 7.0, "frac": 0.45},
+		{"t": 14.0, "frac": 0.5},
+		{"t": 21.0, "frac": 0.55},
+		{"t": 28.0, "frac": 0.6},
+	]
+
+
 static func trash_scale_for_special(has_elite: bool, has_boss: bool) -> float:
 	if has_elite or has_boss:
 		return Balance.SPECIAL_TRASH_SCALE
