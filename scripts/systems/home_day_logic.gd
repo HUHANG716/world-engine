@@ -1,7 +1,7 @@
 class_name HomeDayLogic
 extends RefCounted
 
-const DAILY_FOOD_PROD := 3
+const DEFAULT_FOOD_PROD := 3
 const FOOD_PER_PERSON := 1
 
 
@@ -37,6 +37,8 @@ static func _clone_state(state: Dictionary) -> Dictionary:
 		"sick_count": maxi(0, int(state.get("sick_count", 0))),
 		"days_unhoused": maxi(0, int(state.get("days_unhoused", 0))),
 		"home_day": maxi(0, int(state.get("home_day", 0))),
+		"food_prod": maxi(0, int(state.get("food_prod", DEFAULT_FOOD_PROD))),
+		"clinic_power": maxi(0, int(state.get("clinic_power", 1))),
 	}
 
 
@@ -56,8 +58,9 @@ static func _add_incoming(s: Dictionary, incoming: Dictionary, log: PackedString
 
 
 static func _produce(s: Dictionary, log: PackedStringArray) -> void:
-	s["food"] = int(s["food"]) + DAILY_FOOD_PROD
-	log.append("设施产出食物 +%d" % DAILY_FOOD_PROD)
+	var prod := maxi(0, int(s.get("food_prod", DEFAULT_FOOD_PROD)))
+	s["food"] = int(s["food"]) + prod
+	log.append("设施产出食物 +%d" % prod)
 
 
 static func _feed(s: Dictionary, log: PackedStringArray) -> void:
@@ -128,8 +131,9 @@ static func _remove_from_pool(s: Dictionary, key: String, amount: int) -> int:
 
 
 static func _clinic(s: Dictionary, log: PackedStringArray) -> void:
+	var power := maxi(0, int(s.get("clinic_power", 1)))
 	var healed := 0
-	while int(s["medicine"]) > 0 and int(s["sick_count"]) > 0:
+	while healed < power and int(s["medicine"]) > 0 and int(s["sick_count"]) > 0:
 		s["medicine"] = int(s["medicine"]) - 1
 		s["sick_count"] = int(s["sick_count"]) - 1
 		s["healthy_count"] = int(s["healthy_count"]) + 1

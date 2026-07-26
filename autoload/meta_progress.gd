@@ -12,6 +12,13 @@ var healthy_count: int = 4
 var hungry_count: int = 0
 var sick_count: int = 0
 var days_unhoused: int = 0
+var dorm_level: int = 1
+var greenhouse_level: int = 1
+var workshop_level: int = 1
+var clinic_level: int = 1
+var jobs_food: int = 1
+var jobs_eng: int = 0
+var jobs_med: int = 0
 var unlocked: Dictionary = {}  # id -> true
 var upgrade_levels: Dictionary = {}  # id -> int
 var base_chassis: Array = []
@@ -33,6 +40,7 @@ const UNLOCK_COSTS := {
 func _ready() -> void:
 	load_save()
 	ensure_base_chassis()
+	_sync_facilities()
 
 func load_save() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
@@ -52,6 +60,13 @@ func load_save() -> void:
 	hungry_count = maxi(0, int(data.get("hungry_count", 0)))
 	sick_count = maxi(0, int(data.get("sick_count", 0)))
 	days_unhoused = maxi(0, int(data.get("days_unhoused", 0)))
+	dorm_level = FacilityLogic.clamp_level(int(data.get("dorm_level", 1)))
+	greenhouse_level = FacilityLogic.clamp_level(int(data.get("greenhouse_level", 1)))
+	workshop_level = FacilityLogic.clamp_level(int(data.get("workshop_level", 1)))
+	clinic_level = FacilityLogic.clamp_level(int(data.get("clinic_level", 1)))
+	jobs_food = maxi(0, int(data.get("jobs_food", 1)))
+	jobs_eng = maxi(0, int(data.get("jobs_eng", 0)))
+	jobs_med = maxi(0, int(data.get("jobs_med", 0)))
 	unlocked = {}
 	for id in data.get("unlocked", []):
 		unlocked[str(id)] = true
@@ -63,6 +78,7 @@ func load_save() -> void:
 	# Missing key → normalize default (first migration)
 	base_chassis = ChassisLogic.normalize(data.get("base_chassis", []))
 	ensure_base_chassis()
+	_sync_facilities()
 
 func save() -> void:
 	var data := {
@@ -75,6 +91,13 @@ func save() -> void:
 		"hungry_count": hungry_count,
 		"sick_count": sick_count,
 		"days_unhoused": days_unhoused,
+		"dorm_level": dorm_level,
+		"greenhouse_level": greenhouse_level,
+		"workshop_level": workshop_level,
+		"clinic_level": clinic_level,
+		"jobs_food": jobs_food,
+		"jobs_eng": jobs_eng,
+		"jobs_med": jobs_med,
 		"unlocked": unlocked.keys(),
 		"upgrade_levels": upgrade_levels,
 		"base_chassis": base_chassis,
@@ -161,10 +184,100 @@ func population() -> int:
 	return healthy_count + hungry_count + sick_count
 
 
+func _sync_facilities() -> void:
+	var clamped := FacilityLogic.clamp_jobs(
+		jobs_food, jobs_eng, jobs_med, healthy_count,
+		greenhouse_level, workshop_level, clinic_level
+	)
+	jobs_food = int(clamped["jobs_food"])
+	jobs_eng = int(clamped["jobs_eng"])
+	jobs_med = int(clamped["jobs_med"])
+	housing_cap = FacilityLogic.housing_cap(dorm_level)
+
+
+func sync_housing_from_facilities() -> void:
+	_sync_facilities()
+
+
+func try_upgrade_facility(id: StringName) -> bool:
+	var key := str(id)
+	var level := 1
+	match key:
+		"dorm":
+			level = dorm_level
+		"greenhouse":
+			level = greenhouse_level
+		"workshop":
+			level = workshop_level
+		"clinic":
+			level = clinic_level
+		_:
+			return false
+	var cost := FacilityLogic.upgrade_cost(level)
+	if cost < 0 or scrap_core < cost:
+		return false
+	scrap_core -= cost
+	match key:
+		"dorm":
+			dorm_level = mini(3, dorm_level + 1)
+		"greenhouse":
+			greenhouse_level = mini(3, greenhouse_level + 1)
+		"workshop":
+			workshop_level = mini(3, workshop_level + 1)
+		"clinic":
+			clinic_level = mini(3, clinic_level + 1)
+	_sync_facilities()
+	save()
+	return true
+
+
+func set_job(kind: StringName, value: int) -> void:
+	match str(kind):
+		"food":
+			jobs_food = maxi(0, value)
+		"eng":
+			jobs_eng = maxi(0, value)
+		"med":
+			jobs_med = maxi(0, value)
+		_:
+			return
+	_sync_facilities()
+	save()
+
+
+func try_craft_base_module(id: StringName) -> bool:
+	if jobs_eng < 1:
+		return false
+	if not FacilityLogic.CRAFT_IDS.has(id) or id == &"core":
+		return false
+	var cost := FacilityLogic.craft_cost_for_id(id, workshop_level)
+	if scrap_core < cost:
+		return false
+	ensure_base_chassis()
+	var result := FacilityLogic.append_module(base_chassis, id)
+	if not bool(result["ok"]):
+		return false
+	scrap_core -= cost
+	base_chassis = result["chassis"]
+	save()
+	return true
+
+
 func settle_checkpoint(insured_amount: int, incoming: Dictionary = {}) -> Dictionary:
 	scrap_core += maxi(0, insured_amount)
-	var r := HomeDayLogic.resolve(home_state_dict(), incoming)
+	_sync_facilities()
+	var snap := home_state_dict()
+	var inputs := FacilityLogic.day_inputs(
+		dorm_level, greenhouse_level, workshop_level, clinic_level,
+		jobs_food, jobs_eng, jobs_med, healthy_count
+	)
+	snap["food_prod"] = int(inputs["food_prod"])
+	snap["housing_cap"] = int(inputs["housing_cap"])
+	snap["clinic_power"] = int(inputs["clinic_power"])
+	var r := HomeDayLogic.resolve(snap, incoming)
 	apply_day_result(r)
+	_sync_facilities()
+	save()
 	return r
 
 

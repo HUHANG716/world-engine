@@ -11,6 +11,8 @@ func _base_state() -> Dictionary:
 		"sick_count": 0,
 		"days_unhoused": 0,
 		"home_day": 0,
+		"food_prod": 3,
+		"clinic_power": 2,
 	}
 
 
@@ -63,11 +65,26 @@ func test_clinic_heals_sick() -> void:
 	s["sick_count"] = 2
 	s["medicine"] = 2
 	s["food"] = 10
+	s["clinic_power"] = 2
 	var r := HomeDayLogic.resolve(s, {})
 	var n: Dictionary = r["state"]
 	assert_eq(int(n["sick_count"]), 0)
 	assert_eq(int(n["healthy_count"]), 2)
 	assert_eq(int(n["medicine"]), 0)
+
+
+func test_clinic_power_limits_heals() -> void:
+	var s := _base_state()
+	s["healthy_count"] = 0
+	s["sick_count"] = 2
+	s["medicine"] = 2
+	s["food"] = 10
+	s["clinic_power"] = 1
+	var r := HomeDayLogic.resolve(s, {})
+	var n: Dictionary = r["state"]
+	assert_eq(int(n["sick_count"]), 1)
+	assert_eq(int(n["healthy_count"]), 1)
+	assert_eq(int(n["medicine"]), 1)
 
 
 func test_survivors_join_and_eat() -> void:
