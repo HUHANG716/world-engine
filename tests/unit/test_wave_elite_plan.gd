@@ -32,3 +32,27 @@ func test_trash_scale() -> void:
 	assert_almost_eq(WaveLogic.trash_scale_for_special(false, false), 1.0, 0.001)
 	assert_almost_eq(WaveLogic.trash_scale_for_special(true, false), 0.85, 0.001)
 	assert_almost_eq(WaveLogic.trash_scale_for_special(false, true), 0.85, 0.001)
+
+
+func test_expedition_profile_c_does_not_queue_executor() -> void:
+	var wave = _make_wave()
+	wave.expedition_active = true
+	RunState.current_encounter = {"profile_id": &"c"}
+	wave._enqueue_pulse(1.0, Balance.zone_diff("c"), 1.0, 2, 3)
+	var kinds: Array = wave._spawn_queue.map(func(job: Dictionary) -> int: return int(job["kind"]))
+	assert_does_not_have(kinds, 7)
+
+
+func test_expedition_profile_d_queues_executor() -> void:
+	var wave = _make_wave()
+	wave.expedition_active = true
+	RunState.current_encounter = {"profile_id": &"d"}
+	wave._enqueue_pulse(1.0, Balance.zone_diff("d"), 1.0, 2, 3)
+	var kinds: Array = wave._spawn_queue.map(func(job: Dictionary) -> int: return int(job["kind"]))
+	assert_has(kinds, 7)
+
+
+func _make_wave():
+	var run := preload("res://scenes/run/run.tscn").instantiate()
+	add_child_autofree(run)
+	return run.get_node("Systems/WaveSystem")

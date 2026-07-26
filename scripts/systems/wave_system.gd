@@ -177,7 +177,7 @@ func _tick_pulses_and_queue(delta: float) -> void:
 func _enqueue_pulse(power: float, diff: Dictionary, fraction: float, pulse_index: int, pulse_count: int) -> void:
 	var zone := _active_zone_id()
 	var elite_kind := WaveLogic.elite_kind_for_pulse(zone, pulse_index, pulse_count)
-	var has_boss := pulse_index == pulse_count - 1 and WaveLogic.boss_on_final_pulse(zone)
+	var has_boss := pulse_index == pulse_count - 1 and WaveLogic.boss_on_final_pulse(zone) and (not expedition_active or zone == "d")
 	var scale := WaveLogic.trash_scale_for_special(elite_kind != 0, has_boss)
 
 	var sweeper_n := maxi(0, int(round(float(WaveLogic.scaled_sweeper_count(power)) * fraction)))
@@ -334,5 +334,4 @@ func _update_banner() -> void:
 			hud.set_wave_banner("⚔️ 战斗中 · %s" % label)
 	else:
 		hud.set_wave_banner("")
-
 

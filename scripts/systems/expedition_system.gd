@@ -7,6 +7,7 @@ var _enemies_cleared: bool = false
 var _waiting_protocol: bool = false
 var _completing: bool = false
 var _survive_left: float = 0.0
+var _checkpoint_settler: Callable = MetaProgress.settle_checkpoint
 
 
 func _ready() -> void:
@@ -47,8 +48,11 @@ func _process(delta: float) -> void:
 		if _survive_left <= 0.0:
 			_wave().stop_expedition_encounter(true)
 			_complete_encounter()
-	elif objective == &"repair" and _enemies_cleared and RunState.repair >= 100.0:
-		_complete_encounter()
+	elif objective == &"repair":
+		if RunState.repair < 100.0 and not _has_viable_purifier():
+			RunState.finish_expedition(RunState.Outcome.DEFEAT)
+		elif _enemies_cleared and RunState.repair >= 100.0:
+			_complete_encounter()
 
 
 func _show_routes() -> void:
@@ -119,6 +123,8 @@ func _prepare_route(route_index: int) -> void:
 func _start_current_encounter() -> void:
 	if RunState.current_encounter.is_empty():
 		return
+	if StringName(RunState.current_encounter.get("objective_id", &"")) == &"repair" and not _has_viable_purifier():
+		return
 	var build := get_tree().get_first_node_in_group("build_system") as BuildSystem
 	if build and build.has_method("force_close"):
 		build.force_close()
@@ -182,8 +188,10 @@ func _advance_after_reward() -> void:
 
 
 func _reach_checkpoint() -> void:
+	if RunState.expedition_phase != RunState.ExpeditionPhase.REWARD:
+		return
 	var secured := RunState.insure_current_segment()
-	MetaProgress.settle_checkpoint(secured)
+	_checkpoint_settler.call(secured)
 	RunState.home_days_advanced += 1
 	RunState.set_expedition_phase(RunState.ExpeditionPhase.CHECKPOINT)
 	var hint := "本段保险 💠%d · 家园进入第 %d 天 · 累计保险 💠%d" % [
@@ -207,6 +215,8 @@ func objective_text() -> String:
 		RunState.ExpeditionPhase.ROUTE:
 			return "🎯 选择任务、威胁与奖励类别"
 		RunState.ExpeditionPhase.PREPARE:
+			if StringName(RunState.current_encounter.get("objective_id", &"")) == &"repair" and not _has_viable_purifier():
+				return "🎯 修复任务需要净化器：按 B 建造后再开始"
 			return "🎯 安全整备：B 建造/修理，Enter 开始"
 		RunState.ExpeditionPhase.COMBAT:
 			var objective: StringName = RunState.current_encounter.get("objective_id", &"purge")
@@ -258,3 +268,8 @@ func _reward_system() -> RewardSystem:
 
 func _room() -> Wasteland:
 	return get_tree().get_first_node_in_group("expedition_room") as Wasteland
+
+
+func _has_viable_purifier() -> bool:
+	var machine := get_tree().get_first_node_in_group("machine") as Machine
+	return machine != null and RepairSystem.purifier_weight(machine) > 0.0

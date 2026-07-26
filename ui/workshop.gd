@@ -5,7 +5,6 @@ const UPGRADE_DEFS: Array = [
 	{"id": "meta_start_metal", "label": "开局金属 +5"},
 	{"id": "meta_core_hp", "label": "核心生命 +8"},
 	{"id": "meta_move", "label": "移速 +3%"},
-	{"id": "meta_sc_gain", "label": "废料获取 +10%"},
 ]
 
 ## Chinese labels for MetaProgress.UNLOCK_COSTS keys (workshop iterates costs dynamically).
@@ -74,7 +73,7 @@ func _build_ui() -> void:
 	vbox.add_child(_sc_label)
 
 	var sc_help := Label.new()
-	sc_help.text = "💠 Scrap Core（废料核心）= 跨局货币。每局打信标/通关结算获得，用来买升级与解锁。\n局内金属 🔩 只用于当次建造，不会带回车间。"
+	sc_help.text = "💠 Scrap Core（废料核心）= 跨局货币。每段撤离点会保险并立即结算，用来买升级与解锁。\n当前区段未保险的货物会在失败时丢失；局内金属 🔩 不会带回车间。"
 	sc_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sc_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sc_help.add_theme_font_size_override("font_size", 13)
@@ -112,6 +111,8 @@ func _build_ui() -> void:
 	vbox.add_child(tech_header)
 
 	for uid in MetaProgress.UNLOCK_COSTS.keys():
+		if str(uid) == "unlock_qol_wreck_ping":
+			continue
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 36)
@@ -150,6 +151,8 @@ func _refresh() -> void:
 			btn.disabled = MetaProgress.scrap_core < cost
 
 	for uid in MetaProgress.UNLOCK_COSTS.keys():
+		if str(uid) == "unlock_qol_wreck_ping":
+			continue
 		var id: String = str(uid)
 		var btn: Button = _unlock_buttons[id]
 		var cost: int = int(MetaProgress.UNLOCK_COSTS[id])
