@@ -13,6 +13,9 @@ const SPRINT_MULT := 1.75
 const SPRINT_ENERGY_PER_SEC := 14.0
 # Hysteresis: need this much to START sprint; keep going until a full tick can't be paid
 const SPRINT_START_ENERGY := 8.0
+# Zone C toxin pads: slow + energy tax (no HP damage)
+const TOXIN_MOVE_MULT := 0.6
+const TOXIN_ENERGY_PER_SEC := 10.0
 
 
 static func move_speed(leg_count: int, sprinting: bool = false) -> float:
@@ -59,6 +62,17 @@ const SPITFIRE_SPEED := 55.0
 const SPITFIRE_DAMAGE := 9.0
 const SPITFIRE_ATTACK_INTERVAL := 1.9
 const SPITFIRE_SHOT_SPEED := 165.0  # slow enough to juke at mid range
+# Charger (face-rush): windup then dash
+const CHARGER_HP := 38.0
+const CHARGER_SPEED := 78.0
+const CHARGER_DAMAGE := 7.0
+const CHARGER_ATTACK_INTERVAL := 1.1
+const CHARGER_TRIGGER_RANGE := 220.0
+const CHARGER_WINDUP := 0.4
+const CHARGER_DASH_TIME := 0.42
+const CHARGER_COOLDOWN := 1.1
+const CHARGER_DASH_SPEED_MULT := 2.6
+const CHARGER_DASH_DAMAGE_MULT := 1.75
 # Ambient (wild) aggro: enter chase / leave chase (hysteresis)
 const AMBIENT_DETECT_RANGE := 300.0
 const AMBIENT_LOSE_RANGE := 480.0

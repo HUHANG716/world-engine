@@ -22,6 +22,16 @@ func try_spend(amount: float) -> bool:
 	return true
 
 
+func force_drain(amount: float) -> float:
+	sim.energy = RunState.energy
+	sim.cap = RunState.energy_cap
+	var spent := sim.force_drain(amount)
+	if spent > 0.0:
+		RunState.energy = sim.energy
+		RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
+	return spent
+
+
 func _process(delta: float) -> void:
 	if RunState.run_over or RunState.build_mode:
 		return

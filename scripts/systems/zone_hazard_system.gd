@@ -1,6 +1,6 @@
 class_name ZoneHazardSystem
 extends Node
-## Spatial toxin pads only (zone C). No whole-zone haze / ambient hazard DPS.
+## Spatial toxin pads (zone C): slow + energy drain. No HP damage.
 
 
 func _ready() -> void:
@@ -14,36 +14,48 @@ func _process(delta: float) -> void:
 	if machine == null:
 		return
 	var info := query_at(machine.global_position)
-	var dps := float(info.get("dps", 0.0))
-	if dps <= 0.0:
+	var eps := float(info.get("energy_per_sec", 0.0))
+	if eps <= 0.0:
 		return
-	var cells: Array = machine.modules.keys()
-	if cells.is_empty():
-		return
-	var cell: Vector2i = cells[randi() % cells.size()]
-	machine.apply_damage_to_cell(cell, dps * delta)
+	_drain_energy(eps * delta)
 
 
-## Public snapshot for HUD / tools.
-## keys: dps, in_toxin, kind ("none"|"toxin"), zone_id, level ("无"|"轻"|"中"|"重"), label
+func _drain_energy(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	var ert := get_tree().get_first_node_in_group("energy_runtime") as EnergyRuntime
+	if ert:
+		ert.force_drain(amount)
+		return
+	RunState.energy = maxf(0.0, RunState.energy - amount)
+	RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
+
+
+## Public snapshot for HUD / movement.
+## keys: dps (always 0), energy_per_sec, move_mult, in_toxin, kind, zone_id, level, label
 func query_at(pos: Vector2) -> Dictionary:
 	var zone_id := _zone_at(pos)
 	var esc := AmbientSpawnLogic.escalation(RunState.repair)
 	var active := _active_zone_id()
 
-	var toxin := _toxin_dps_at(pos, zone_id, active, esc)
-	if toxin > 0.0:
+	if _in_toxin_pad(pos, zone_id, active, esc):
+		var fx := effects_for_escalation(esc)
+		var eps := float(fx["energy_per_sec"])
 		return {
-			"dps": toxin,
+			"dps": 0.0,
+			"energy_per_sec": eps,
+			"move_mult": float(fx["move_mult"]),
 			"in_toxin": true,
 			"kind": "toxin",
 			"zone_id": zone_id,
-			"level": level_for_dps(toxin),
+			"level": level_for_energy(eps),
 			"label": "污染垫",
 		}
 
 	return {
 		"dps": 0.0,
+		"energy_per_sec": 0.0,
+		"move_mult": 1.0,
 		"in_toxin": false,
 		"kind": "none",
 		"zone_id": zone_id,
@@ -52,20 +64,34 @@ func query_at(pos: Vector2) -> Dictionary:
 	}
 
 
-static func level_for_dps(dps: float) -> String:
-	if dps <= 0.0:
+static func effects_for_escalation(esc: float) -> Dictionary:
+	var e := clampf(esc, 0.0, 1.0)
+	return {
+		"dps": 0.0,
+		"move_mult": maxf(0.48, Balance.TOXIN_MOVE_MULT - e * 0.08),
+		"energy_per_sec": Balance.TOXIN_ENERGY_PER_SEC * (1.0 + e * 0.55),
+	}
+
+
+static func level_for_energy(energy_per_sec: float) -> String:
+	if energy_per_sec <= 0.0:
 		return "无"
-	if dps < 2.0:
+	if energy_per_sec < 12.0:
 		return "轻"
-	if dps < 5.0:
+	if energy_per_sec < 18.0:
 		return "中"
 	return "重"
 
 
-func _toxin_dps_at(pos: Vector2, zone_id: String, active: String, esc: float) -> float:
+## Back-compat alias used by older call sites / tests.
+static func level_for_dps(dps: float) -> String:
+	return level_for_energy(dps)
+
+
+func _in_toxin_pad(pos: Vector2, zone_id: String, active: String, esc: float) -> bool:
 	var map := get_tree().get_first_node_in_group("world_map") as WorldMap
 	if map == null:
-		return 0.0
+		return false
 	var pad := 0.0
 	if zone_id == "c":
 		pad = 40.0 + esc * 140.0
@@ -74,8 +100,8 @@ func _toxin_dps_at(pos: Vector2, zone_id: String, active: String, esc: float) ->
 	for r in map.get_toxin_rects():
 		var grown := Rect2(r.position - Vector2(pad, pad), r.size + Vector2(pad * 2.0, pad * 2.0))
 		if grown.has_point(pos):
-			return 7.5 * (1.0 + esc * 0.65)
-	return 0.0
+			return true
+	return false
 
 
 func _active_zone_id() -> String:

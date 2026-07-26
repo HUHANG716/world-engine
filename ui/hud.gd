@@ -193,7 +193,11 @@ func _update_stats() -> void:
 	var sprinting := false
 	if machine and "is_sprinting" in machine:
 		sprinting = machine.is_sprinting
-	var spd := Balance.move_speed(legs, sprinting) * RunBuffs.move_mult() * MetaProgress.move_mult()
+	var toxin_move := 1.0
+	var zs_move := get_tree().get_first_node_in_group("zone_hazard_system") as ZoneHazardSystem
+	if zs_move and machine:
+		toxin_move = float(zs_move.query_at(machine.global_position).get("move_mult", 1.0))
+	var spd := Balance.move_speed(legs, sprinting) * RunBuffs.move_mult() * MetaProgress.move_mult() * toxin_move
 	var harvest := Balance.HARVEST_RATE * RunBuffs.harvest_mult()
 	if scrap_arms > 0:
 		harvest *= Balance.SCRAP_ARM_MULTIPLIER
@@ -300,11 +304,12 @@ func _pollution_status(machine: Machine) -> String:
 	if zs == null:
 		return "🟢污染 无"
 	var info := zs.query_at(machine.global_position)
-	var dps := float(info.get("dps", 0.0))
 	var level := str(info.get("level", "无"))
 	var kind := str(info.get("kind", "none"))
 	if kind == "toxin" or bool(info.get("in_toxin", false)):
-		return "☣️污染垫·%s %.1f/s" % [level, dps]
+		var mm := float(info.get("move_mult", 1.0))
+		var eps := float(info.get("energy_per_sec", 0.0))
+		return "☣️污染垫·%s 速×%.0f%% ⚡%.1f/s" % [level, mm * 100.0, eps]
 	return "🟢污染 无"
 
 

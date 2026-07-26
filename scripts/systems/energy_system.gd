@@ -22,3 +22,12 @@ func try_spend(amount: float) -> bool:
 		return false
 	energy -= amount
 	return true
+
+
+## Drain up to amount; returns actual spent. Never goes below 0.
+func force_drain(amount: float) -> float:
+	if amount <= 0.0 or energy <= 0.0:
+		return 0.0
+	var spent := minf(energy, amount)
+	energy -= spent
+	return spent

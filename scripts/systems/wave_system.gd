@@ -41,6 +41,7 @@ const SPITFIRE_SCENE := preload("res://scenes/run/enemies/spitfire.tscn")
 const SILENCER_SCENE := preload("res://scenes/run/enemies/silencer.tscn")
 const CALLER_SCENE := preload("res://scenes/run/enemies/caller.tscn")
 const EXECUTOR_SCENE := preload("res://scenes/run/enemies/executor.tscn")
+const CHARGER_SCENE := preload("res://scenes/run/enemies/charger.tscn")
 
 
 func _ready() -> void:
@@ -229,6 +230,7 @@ func _enqueue_pulse(power: float, diff: Dictionary, fraction: float, pulse_index
 	var leech_n := WaveLogic.leech_count(zone, power, fraction)
 	var brute_n := WaveLogic.brute_count(zone, power, fraction)
 	var spit_n := WaveLogic.spitfire_count(zone, power, fraction)
+	var charger_n := WaveLogic.charger_count(zone, power, fraction)
 
 	if scale < 1.0:
 		sweeper_n = maxi(0, int(round(float(sweeper_n) * scale)))
@@ -239,6 +241,7 @@ func _enqueue_pulse(power: float, diff: Dictionary, fraction: float, pulse_index
 		leech_n = maxi(0, int(round(float(leech_n) * scale)))
 		brute_n = maxi(0, int(round(float(brute_n) * scale)))
 		spit_n = maxi(0, int(round(float(spit_n) * scale)))
+		charger_n = maxi(0, int(round(float(charger_n) * scale)))
 
 	var hp_m := float(diff.get("hp", 1.0))
 	var dmg_m := float(diff.get("dmg", 1.0))
@@ -253,7 +256,9 @@ func _enqueue_pulse(power: float, diff: Dictionary, fraction: float, pulse_index
 		_spawn_queue.append(_job(3, Balance.BRUTE_HP * hp_m, Balance.BRUTE_SPEED * spd_m, Balance.BRUTE_DAMAGE * dmg_m, Balance.BRUTE_ATTACK_INTERVAL, false))
 	for i in spit_n:
 		_spawn_queue.append(_job(4, Balance.SPITFIRE_HP * hp_m, Balance.SPITFIRE_SPEED * spd_m, Balance.SPITFIRE_DAMAGE * dmg_m, Balance.SPITFIRE_ATTACK_INTERVAL, false))
-	# Kind 5 silencer, kind 6 caller, kind 7 executor (boss on C/D final pulse)
+	for i in charger_n:
+		_spawn_queue.append(_job(8, Balance.CHARGER_HP * hp_m, Balance.CHARGER_SPEED * spd_m, Balance.CHARGER_DAMAGE * dmg_m, Balance.CHARGER_ATTACK_INTERVAL, false))
+	# Kind 5 silencer, kind 6 caller, kind 7 executor (boss on C/D final pulse); kind 8 charger
 	if elite_kind == 5:
 		_spawn_queue.append(_job(5, Balance.SILENCER_HP * hp_m, Balance.SILENCER_SPEED * spd_m, Balance.SILENCER_DAMAGE * dmg_m, Balance.SILENCER_ATTACK_INTERVAL, false))
 	elif elite_kind == 6:
@@ -307,6 +312,8 @@ func _spawn_one(job: Dictionary) -> void:
 		scene = CALLER_SCENE
 	elif kind == 7:
 		scene = EXECUTOR_SCENE
+	elif kind == 8:
+		scene = CHARGER_SCENE
 	else:
 		if kind != 0:
 			return  # unknown kinds
