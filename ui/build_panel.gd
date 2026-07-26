@@ -90,13 +90,15 @@ func _format_detail(def: ModuleDef) -> String:
 			Balance.PREPARE_TIME,
 		])
 	if def.is_turret:
-		var dps := 0.0
-		if def.turret_cooldown > 0.0:
-			dps = def.turret_damage / def.turret_cooldown
-		lines.append("🔫 单发伤害 %.0f" % def.turret_damage)
+		var pellets := def.turret_pellets_per_shot()
+		var dps := def.theoretical_dps()
+		if pellets > 1:
+			lines.append("🔫 单轮伤害 %.0f×%d" % [def.turret_damage, pellets])
+		else:
+			lines.append("🔫 单发伤害 %.0f" % def.turret_damage)
 		lines.append("🔫 射程 %.0f" % def.turret_range)
 		lines.append("⏱ 冷却 %.2f 秒" % def.turret_cooldown)
-		lines.append("⚡ 每发耗电 %.1f" % def.turret_energy_per_shot)
+		lines.append("⚡ 每轮耗电 %.1f" % def.turret_energy_per_shot)
 		lines.append("📈 理论 DPS %.1f" % dps)
 	if def.is_core:
 		lines.append("🌍 被毁 = 本局失败")

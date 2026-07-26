@@ -61,8 +61,10 @@ func _wave_is_hot() -> bool:
 func _refill_all_zones() -> void:
 	var active := _active_zone_id()
 	var repair := RunState.repair
+	var elapsed := RunState.elapsed
+	var loot := AmbientSpawnLogic.metal_gained_from_run()
 	var global_n := _count_ambient()
-	var gcap := AmbientSpawnLogic.global_cap(repair, active)
+	var gcap := AmbientSpawnLogic.global_cap(repair, active, elapsed, loot)
 	if global_n >= gcap:
 		return
 	# Prefer refilling the active beacon zone first under pressure.
@@ -74,11 +76,11 @@ func _refill_all_zones() -> void:
 			continue
 		seen[zs] = true
 		var in_z := _count_ambient_in_zone(zs)
-		var need := AmbientSpawnLogic.needed_in_zone(zs, in_z, global_n, active, repair)
+		var need := AmbientSpawnLogic.needed_in_zone(zs, in_z, global_n, active, repair, elapsed, loot)
 		if need <= 0:
 			continue
 		# Active zone under pressure: allow 2 spawns per tick.
-		var batch := 2 if zs == active and AmbientSpawnLogic.escalation(repair) >= 0.5 else 1
+		var batch := 2 if zs == active and AmbientSpawnLogic.escalation(repair, elapsed, loot) >= 0.5 else 1
 		for _i in batch:
 			if need <= 0 or global_n >= gcap:
 				break
@@ -182,12 +184,15 @@ func _zone_center(zone_id: String) -> Vector2:
 func _pick_spawn_pos(zone_id: String, machine: Node2D) -> Vector2:
 	var center: Vector2 = _zone_center(zone_id)
 	var half := WorldMap.MAP_HALF - 100.0
-	for _try in 12:
+	var fallback := center + Vector2(80.0, 0.0)
+	for _try in 24:
 		var ang := _rng.randf() * TAU
 		var dist := _rng.randf_range(180.0, 520.0)
 		var pos := center + Vector2(cos(ang), sin(ang)) * dist
 		pos.x = clampf(pos.x, -half, half)
 		pos.y = clampf(pos.y, -half, half)
+		if not WorldMap._point_in_walkable(pos):
+			continue
 		if machine == null:
 			return pos
 		var d := pos.distance_to(machine.global_position)
@@ -196,4 +201,7 @@ func _pick_spawn_pos(zone_id: String, machine: Node2D) -> Vector2:
 		# If machine is far from this zone, spawn near zone center regardless
 		if machine.global_position.distance_to(center) > 900.0:
 			return pos
-	return center + Vector2(_rng.randf_range(-200, 200), _rng.randf_range(-200, 200))
+		fallback = pos
+	if WorldMap._point_in_walkable(fallback):
+		return fallback
+	return WorldMap._walkable_near(center + Vector2(_rng.randf_range(-200, 200), _rng.randf_range(-200, 200)), center)

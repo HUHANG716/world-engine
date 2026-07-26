@@ -5,7 +5,7 @@ const EmojiVisual = preload("res://scripts/util/emoji_visual.gd")
 
 @export var id: String = ""
 @export var display_name: String = ""
-@export var emoji: String = "🌱"
+@export var emoji: String = "📡"  # not green sprout — avoid toxin-pad confusion
 
 
 func _ready() -> void:
@@ -23,14 +23,15 @@ func set_visual_state(state: int) -> void:
 		BeaconLogic.State.ACTIVE, BeaconLogic.State.COMBAT:
 			modulate = Color(1.0, 1.0, 1.0, 1.0)
 		BeaconLogic.State.DONE:
-			modulate = Color(0.55, 1.0, 0.6, 1.0)
+			modulate = Color(0.45, 0.85, 1.0, 1.0)  # cyan complete, not toxin-green
 		_:
 			modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 
 func _build_visual() -> void:
-	add_child(EmojiVisual.make_soft_pad(28.0, Color(0.15, 0.55, 0.25, 0.35)))
-	add_child(EmojiVisual.make_soft_pad(20.0, Color(0.2, 0.85, 0.35, 0.25)))
+	# Cyan objective pads — reserved green for toxin only
+	add_child(EmojiVisual.make_soft_pad(28.0, Color(0.12, 0.35, 0.55, 0.4)))
+	add_child(EmojiVisual.make_soft_pad(20.0, Color(0.25, 0.65, 0.95, 0.3)))
 	var label := EmojiVisual.make_label(emoji, 36.0)
 	add_child(label)
 	var shape := CollisionShape2D.new()

@@ -1,6 +1,6 @@
 class_name Caller
 extends EnemyBase
-## Elite backliner: kites far outside gun range and spawns meatshields toward the player.
+## Elite backliner: kites near gun max range and spawns meatshields toward the player.
 
 const SWEEPER_SCENE := preload("res://scenes/run/enemies/sweeper.tscn")
 

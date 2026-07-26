@@ -105,7 +105,7 @@ func _ready() -> void:
 	if is_boss and not is_in_group("bosses"):
 		add_to_group("bosses")
 	collision_layer = 4
-	collision_mask = 0
+	collision_mask = 1  # world walls
 	_home = global_position
 	_apply_emoji_visual()
 
@@ -150,8 +150,8 @@ func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		if hud and hud.has_method("spawn_float"):
 			hud.spawn_float(global_position, "×", Color(1.0, 0.5, 0.2), 18)
-		if is_ambient:
-			RunState.add_metal(1)
+		if is_ambient and Balance.AMBIENT_KILL_METAL > 0:
+			RunState.add_metal(Balance.AMBIENT_KILL_METAL)
 		if is_elite or is_boss:
 			on_elite_or_boss_death()
 		queue_free()

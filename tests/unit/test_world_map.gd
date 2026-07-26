@@ -98,3 +98,17 @@ func test_zone_wrecks_clamped_inside_map() -> void:
 		assert_lte(w.global_position.x, half)
 		assert_gte(w.global_position.y, -half)
 		assert_lte(w.global_position.y, half)
+
+
+func test_zone_wrecks_spawn_in_walkable() -> void:
+	var wm: WorldMap = preload("res://scenes/run/world_map.tscn").instantiate() as WorldMap
+	add_child_autofree(wm)
+	await get_tree().process_frame
+	for n in wm.get_tree().get_nodes_in_group("metal_wrecks"):
+		var w := n as Node2D
+		if not str(w.name).begins_with("MetalWreck"):
+			continue
+		assert_true(
+			WorldMap._point_in_walkable(w.global_position),
+			"wreck %s at %s should be walkable" % [w.name, w.global_position]
+		)

@@ -8,10 +8,10 @@ const PATH_COLOR := Color(0.35, 0.38, 0.32, 0.55)
 const TOXIN_COLOR := Color(0.35, 0.75, 0.25, 0.28)
 
 const ZONES: Array[Dictionary] = [
-	{"id": "a", "name": "荒原", "display": "荒原信标", "center": Vector2(-1700, -1500), "color": Color("2C3E50"), "wrecks": 7, "wreck_metal": 26.0},
-	{"id": "b", "name": "工业", "display": "工业信标", "center": Vector2(1100, -1800), "color": Color("4A3728"), "wrecks": 9, "wreck_metal": 34.0},
-	{"id": "c", "name": "污染", "display": "污染信标", "center": Vector2(-1800, 900), "color": Color("3D2E4A"), "wrecks": 7, "wreck_metal": 28.0},
-	{"id": "d", "name": "修复核", "display": "核心信标", "center": Vector2(1600, 1400), "color": Color("3D4A2E"), "wrecks": 6, "wreck_metal": 32.0},
+	{"id": "a", "name": "荒原", "display": "荒原信标", "center": Vector2(-1700, -1500), "color": Color("2C3E50"), "wrecks": 7, "wreck_metal": 20.0},
+	{"id": "b", "name": "工业", "display": "工业信标", "center": Vector2(1100, -1800), "color": Color("4A3728"), "wrecks": 9, "wreck_metal": 24.0},
+	{"id": "c", "name": "污染", "display": "污染信标", "center": Vector2(-1800, 900), "color": Color("3D2E4A"), "wrecks": 7, "wreck_metal": 22.0},
+	{"id": "d", "name": "修复核", "display": "核心信标", "center": Vector2(1600, 1400), "color": Color("3D4A2E"), "wrecks": 6, "wreck_metal": 24.0},
 ]
 
 
@@ -20,6 +20,62 @@ static func zone_center(id: String) -> Vector2:
 		if str(z["id"]) == id:
 			return z["center"] as Vector2
 	return Vector2.ZERO
+
+
+## Surface under feet: toxin | corridor | plaza | open
+static func surface_kind_at(pos: Vector2, in_toxin: bool) -> String:
+	if in_toxin:
+		return "toxin"
+	if _point_in_plaza(pos):
+		return "plaza"
+	if _point_in_corridor(pos):
+		return "corridor"
+	return "open"
+
+
+static func surface_label(kind: String, zone_id: String = "") -> String:
+	var zname := zone_id
+	for z in ZONES:
+		if str(z["id"]) == zone_id:
+			zname = str(z.get("name", zone_id))
+			break
+	match kind:
+		"toxin":
+			return "☣️污染垫"
+		"corridor":
+			return "🛤️走廊"
+		"plaza":
+			return "广场·%s" % zname
+		"open":
+			return "空地·%s" % zname
+		_:
+			return kind
+
+
+static func _point_in_plaza(p: Vector2) -> bool:
+	for z in ZONES:
+		if p.distance_to(z["center"] as Vector2) <= PLAZA_RADIUS:
+			return true
+	if p.distance_to(Vector2(-1700, -1350)) <= 160.0:
+		return true
+	return false
+
+
+static func _point_in_corridor(p: Vector2) -> bool:
+	var half := CORRIDOR_HALF_W
+	for c in CORRIDOR_H:
+		var y: float = float(c["y"])
+		var x0: float = minf(float(c["x0"]), float(c["x1"]))
+		var x1: float = maxf(float(c["x0"]), float(c["x1"]))
+		if p.y >= y - half and p.y <= y + half and p.x >= x0 - half and p.x <= x1 + half:
+			return true
+	for c in CORRIDOR_V:
+		var x: float = float(c["x"])
+		var y0: float = minf(float(c["y0"]), float(c["y1"]))
+		var y1: float = maxf(float(c["y0"]), float(c["y1"]))
+		if p.x >= x - half and p.x <= x + half and p.y >= y0 - half and p.y <= y1 + half:
+			return true
+	return false
 
 
 ## Farther spread so exploration walks longer.
@@ -46,19 +102,19 @@ const WRECK_OFFSETS: Array[Vector2] = [
 const POI_DEFS: Array[Dictionary] = [
 	{"type": "rich_mine", "zone": "a", "pos": Vector2(-2300, -2300), "label": "荒原高危矿"},
 	{"type": "outpost", "zone": "a", "pos": Vector2(-1200, -2300), "label": "前哨废站"},
-	{"type": "elite_cache", "zone": "a", "pos": Vector2(-2400, -1000), "label": "荒原机密箱", "reward": 55},
+	{"type": "elite_cache", "zone": "a", "pos": Vector2(-2400, -1000), "label": "荒原机密箱", "reward": 40},
 	{"type": "shortcut_gate", "zone": "b", "pos": Vector2(-200, -1500), "label": "营地-工业捷径闸", "cost": 28, "axis": "h"},
 	{"type": "rich_mine", "zone": "b", "pos": Vector2(2100, -2300), "label": "工业高产堆"},
 	{"type": "outpost", "zone": "b", "pos": Vector2(1900, -1300), "label": "锈蚀车间"},
-	{"type": "elite_cache", "zone": "b", "pos": Vector2(2300, -1600), "label": "工业黑库", "reward": 65},
+	{"type": "elite_cache", "zone": "b", "pos": Vector2(2300, -1600), "label": "工业黑库", "reward": 48},
 	{"type": "shortcut_gate", "zone": "c", "pos": Vector2(-900, 200), "label": "中环捷径闸", "cost": 32, "axis": "v"},
 	{"type": "rich_mine", "zone": "c", "pos": Vector2(-2400, 1900), "label": "污染矿脉"},
 	{"type": "outpost", "zone": "c", "pos": Vector2(-1100, 1900), "label": "毒雾哨所"},
-	{"type": "elite_cache", "zone": "c", "pos": Vector2(-2400, 500), "label": "污染禁品库", "reward": 70},
+	{"type": "elite_cache", "zone": "c", "pos": Vector2(-2400, 500), "label": "污染禁品库", "reward": 52},
 	{"type": "shortcut_gate", "zone": "d", "pos": Vector2(1400, 100), "label": "工业-核心捷径闸", "cost": 36, "axis": "v"},
 	{"type": "rich_mine", "zone": "d", "pos": Vector2(2400, 2100), "label": "核心外矿"},
 	{"type": "outpost", "zone": "d", "pos": Vector2(1000, 2200), "label": "终局前站"},
-	{"type": "elite_cache", "zone": "d", "pos": Vector2(2400, 900), "label": "终局协议箱", "reward": 80},
+	{"type": "elite_cache", "zone": "d", "pos": Vector2(2400, 900), "label": "终局协议箱", "reward": 60},
 ]
 
 ## Visible toxin rectangles in zone C corridor + inner cut (world space).
@@ -216,25 +272,8 @@ static func _bulk_cell_clear_of_walkable(center: Vector2, cell: float) -> bool:
 
 
 static func _point_in_walkable(p: Vector2) -> bool:
-	for z in ZONES:
-		if p.distance_to(z["center"] as Vector2) <= PLAZA_RADIUS:
-			return true
-	# machine spawn pocket
-	if p.distance_to(Vector2(-1700, -1350)) <= 160.0:
+	if _point_in_plaza(p) or _point_in_corridor(p):
 		return true
-	var half := CORRIDOR_HALF_W
-	for c in CORRIDOR_H:
-		var y: float = float(c["y"])
-		var x0: float = minf(float(c["x0"]), float(c["x1"]))
-		var x1: float = maxf(float(c["x0"]), float(c["x1"]))
-		if p.y >= y - half and p.y <= y + half and p.x >= x0 - half and p.x <= x1 + half:
-			return true
-	for c in CORRIDOR_V:
-		var x: float = float(c["x"])
-		var y0: float = minf(float(c["y0"]), float(c["y1"]))
-		var y1: float = maxf(float(c["y0"]), float(c["y1"]))
-		if p.x >= x - half and p.x <= x + half and p.y >= y0 - half and p.y <= y1 + half:
-			return true
 	# Gate plugs must stay clear of bulk (MapPoi builds barrier)
 	for g in [Vector2(-200, -1500), Vector2(-900, 200), Vector2(1400, 100)]:
 		if p.distance_to(g) <= 120.0:
@@ -249,7 +288,7 @@ func _ready() -> void:
 
 func _build_map() -> void:
 	_add_zones()
-	_add_paths()
+	# Path strips removed: looked like toxin green, no gameplay.
 	_add_walls()
 	_add_corridor_walls()
 	_add_zone_structure()
@@ -411,9 +450,10 @@ func _add_zone_structure() -> void:
 	var d := zone_center("d")
 	for ang in [0.0, PI * 0.5, PI, PI * 1.5]:
 		var p := d + Vector2(cos(ang), sin(ang)) * 420.0
-		_add_prop_block(props, p, Vector2(100, 22), Color(0.35, 0.45, 0.25, 0.8), false)
+		# Steel/rust props — not toxin green
+		_add_prop_block(props, p, Vector2(100, 22), Color(0.38, 0.34, 0.3, 0.85), false)
 		var side := Vector2(-sin(ang), cos(ang)) * 90.0
-		_add_prop_block(props, p + side, Vector2(28, 120), Color(0.32, 0.4, 0.22, 0.9), true)
+		_add_prop_block(props, p + side, Vector2(28, 120), Color(0.32, 0.28, 0.25, 0.92), true)
 
 
 func _add_prop_block(parent: Node2D, pos: Vector2, size: Vector2, color: Color, solid: bool = true) -> void:
@@ -483,12 +523,34 @@ func _spawn_wrecks() -> void:
 			var off: Vector2 = WRECK_OFFSETS[(i * 3 + idx) % WRECK_OFFSETS.size()]
 			if i >= count / 2:
 				off *= 1.35
-			wreck.position = center + off
-			var half := MAP_HALF - 80.0
-			wreck.position.x = clampf(wreck.position.x, -half, half)
-			wreck.position.y = clampf(wreck.position.y, -half, half)
+			wreck.position = _walkable_near(center + off, center)
 			container.add_child(wreck)
 			idx += 1
+
+
+## Snap preferred point into walkable corridor/plaza; fall back toward zone center.
+static func _walkable_near(preferred: Vector2, anchor: Vector2) -> Vector2:
+	var half := MAP_HALF - 80.0
+	var p := Vector2(clampf(preferred.x, -half, half), clampf(preferred.y, -half, half))
+	if _point_in_walkable(p) and p.distance_to(anchor) > 40.0:
+		return p
+	for step in 24:
+		var t := 1.0 - float(step + 1) / 24.0
+		var cand := anchor.lerp(p, t)
+		cand.x = clampf(cand.x, -half, half)
+		cand.y = clampf(cand.y, -half, half)
+		if _point_in_walkable(cand) and cand.distance_to(anchor) > 40.0:
+			return cand
+	var radii: Array[float] = [120.0, 200.0, 300.0, 400.0]
+	for r in radii:
+		for k in 12:
+			var ang := float(k) * TAU / 12.0
+			var cand2: Vector2 = anchor + Vector2(cos(ang), sin(ang)) * r
+			cand2.x = clampf(cand2.x, -half, half)
+			cand2.y = clampf(cand2.y, -half, half)
+			if _point_in_walkable(cand2) and cand2.distance_to(anchor) > 40.0:
+				return cand2
+	return anchor + Vector2(80.0, 0.0)
 
 
 func _spawn_beacons() -> void:
@@ -519,8 +581,8 @@ func _spawn_pois() -> void:
 		if def.has("axis"):
 			poi.gate_axis = str(def["axis"])
 		if def["type"] == "outpost":
-			poi.outpost_reward = 40
+			poi.outpost_reward = Balance.OUTPOST_METAL
 		if def["type"] == "elite_cache":
-			poi.outpost_reward = int(def.get("reward", 60))
+			poi.outpost_reward = int(def.get("reward", Balance.OUTPOST_METAL))
 		poi.position = def["pos"] as Vector2
 		container.add_child(poi)

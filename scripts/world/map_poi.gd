@@ -35,7 +35,7 @@ func _scene_for_kind(kind: String) -> PackedScene:
 @export var poi_type: String = "rich_mine"
 @export var zone_id: String = "a"
 @export var gate_cost: int = 28
-@export var outpost_reward: int = 40
+@export var outpost_reward: int = 28
 @export var label_text: String = ""
 ## Gate wall orientation: "h" = blocks E-W travel (vertical wall), "v" = blocks N-S (horizontal wall)
 @export var gate_axis: String = "h"
@@ -283,7 +283,7 @@ func _spawn_outpost_guards(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
-	var esc := AmbientSpawnLogic.escalation(RunState.repair)
+	var esc := AmbientSpawnLogic.run_escalation()
 	var elite := poi_type == "elite_cache"
 	var jobs: Array = PoiCombatLogic.outpost_guard_jobs(zone_id, elite, esc)
 	for i in jobs.size():
@@ -301,7 +301,7 @@ func _tick_mine_active(machine: Machine, dist: float, delta: float) -> void:
 		return
 	_mine_pressure_cd -= delta
 	if _mine_pressure_cd <= 0.0:
-		var esc := AmbientSpawnLogic.escalation(RunState.repair)
+		var esc := AmbientSpawnLogic.run_escalation()
 		_mine_pressure_cd = lerpf(9.0, 4.2, esc)
 		_spawn_mine_pressure(machine)
 
@@ -310,7 +310,7 @@ func _spawn_mine_guards(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
-	var esc := AmbientSpawnLogic.escalation(RunState.repair)
+	var esc := AmbientSpawnLogic.run_escalation()
 	var jobs: Array = PoiCombatLogic.mine_guard_jobs(zone_id, esc)
 	for i in jobs.size():
 		var job: Dictionary = jobs[i].duplicate()
@@ -346,12 +346,12 @@ func _secure_mine() -> void:
 	_mine_secured = true
 	_outpost_active = false
 	_mine_wreck = MetalWreck.new()
-	_mine_wreck.remaining = 55.0
+	_mine_wreck.remaining = Balance.RICH_MINE_METAL
 	_mine_wreck.position = Vector2(36, 16)
 	add_child(_mine_wreck)
 	if _label:
 		_label.text = "⛏️"
-	_toast("💰 矿区肃清 · 可采集（约 55 金属，仍有增援）", Color(0.85, 0.9, 0.4))
+	_toast("💰 矿区肃清 · 可采集（约 %d 金属，仍有增援）" % int(Balance.RICH_MINE_METAL), Color(0.85, 0.9, 0.4))
 
 
 func _spawn_mine_pressure(machine: Machine) -> void:

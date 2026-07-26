@@ -48,7 +48,7 @@ horizontal_alignment = 1
 [node name="Hint" type="Label" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
-text = "选择一项免费放置到机体"
+text = "选择一项战斗强化（立即生效）"
 horizontal_alignment = 1
 
 [node name="Choices" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]

@@ -54,3 +54,12 @@ func test_death_calls_elite_hook() -> void:
 	e.take_damage(10.0)
 	# queue_free deferred — still valid this frame but leaving tree soon
 	assert_true(e.is_elite)
+
+
+func test_enemy_collides_with_world_walls() -> void:
+	var e := EnemyBase.new()
+	add_child_autofree(e)
+	await get_tree().process_frame
+	# layer 1 = world walls (same as machine.collision_mask)
+	assert_eq(e.collision_layer, 4)
+	assert_eq(e.collision_mask, 1)

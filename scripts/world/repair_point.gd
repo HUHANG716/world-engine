@@ -13,9 +13,9 @@ func _ready() -> void:
 
 
 func _build_visual() -> void:
-	add_child(EmojiVisual.make_soft_pad(28.0, Color(0.15, 0.55, 0.25, 0.35)))
-	add_child(EmojiVisual.make_soft_pad(20.0, Color(0.2, 0.85, 0.35, 0.25)))
-	var label := EmojiVisual.make_label("🌱", 36.0)
+	add_child(EmojiVisual.make_soft_pad(28.0, Color(0.12, 0.35, 0.55, 0.4)))
+	add_child(EmojiVisual.make_soft_pad(20.0, Color(0.25, 0.65, 0.95, 0.3)))
+	var label := EmojiVisual.make_label("📡", 36.0)
 	add_child(label)
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()

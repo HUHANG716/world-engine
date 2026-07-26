@@ -59,7 +59,7 @@ func _ensure_status() -> void:
 	_status_label.name = "StatusStrip"
 	_status_label.add_theme_font_size_override("font_size", 13)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.custom_minimum_size = Vector2(380, 0)
+	_status_label.custom_minimum_size = Vector2(720, 0)
 	# Insert after stats
 	vbox.add_child(_status_label)
 	vbox.move_child(_status_label, stats_label.get_index() + 1)
@@ -188,6 +188,12 @@ func _update_stats() -> void:
 			var v: ModuleView = machine.modules[cell]
 			if v.def and v.def.is_turret:
 				turrets += 1
+				# Estimated full-fire drain (combat); idle energy_consume is separate.
+				var fire_e := v.def.theoretical_fire_energy_per_sec() * RunBuffs.turret_energy_mult()
+				var cd_m := RunBuffs.turret_cooldown_mult()
+				if cd_m > 0.0:
+					fire_e /= cd_m
+				consume += fire_e
 	var net := produce - consume
 	var net_sign := "+" if net >= 0.0 else ""
 	var sprinting := false
@@ -269,14 +275,31 @@ func _update_status_strip() -> void:
 		_status_label.add_theme_color_override("font_color", Color(0.85, 0.9, 0.95, 1.0))
 		return
 	var parts: PackedStringArray = []
-	var esc := AmbientSpawnLogic.escalation(RunState.repair)
-	if esc >= 0.01:
-		parts.append("🔥压力 %.0f%%" % (esc * 100.0))
 	var mstat := _machine()
-	var zone_id := "?"
+	var haz: Dictionary = {}
 	if mstat:
+		var zs := get_tree().get_first_node_in_group("zone_hazard_system") as ZoneHazardSystem
+		if zs:
+			haz = zs.query_at(mstat.global_position)
+	var zone_id := str(haz.get("zone_id", "?"))
+	if zone_id == "?" and mstat:
 		zone_id = AmbientSpawnLogic.zone_at(mstat.global_position)
 	parts.append("区 %s" % _zone_display_name(zone_id))
+	# Dev-verbose: always show what you're standing on + effects
+	var surf := str(haz.get("surface_label", "地表?"))
+	var eff := str(haz.get("effect_summary", ""))
+	if eff != "":
+		parts.append("地表 %s · %s" % [surf, eff])
+	else:
+		parts.append("地表 %s" % surf)
+	var esc := float(haz.get("escalation", AmbientSpawnLogic.run_escalation()))
+	parts.append("🔥压力 %.0f%%" % (esc * 100.0))
+	var active_b := str(haz.get("active_beacon", ""))
+	if active_b != "":
+		parts.append("信标→%s" % active_b.to_upper())
+	if mstat:
+		parts.append("坐标 %.0f,%.0f" % [mstat.global_position.x, mstat.global_position.y])
+	parts.append(_wave_dev_status())
 	parts.append(_pollution_status(mstat))
 	if RunBuffs.last_stand_ready:
 		parts.append("💙绝地就绪")
@@ -316,18 +339,17 @@ func _zone_display_name(zone_id: String) -> String:
 
 func _pollution_status(machine: Machine) -> String:
 	if machine == null:
-		return "🟢污染 无"
+		return "机制 —"
 	var zs := get_tree().get_first_node_in_group("zone_hazard_system") as ZoneHazardSystem
 	if zs == null:
-		return "🟢污染 无"
+		return "机制 —"
 	var info := zs.query_at(machine.global_position)
 	var level := str(info.get("level", "无"))
-	var kind := str(info.get("kind", "none"))
-	if kind == "toxin" or bool(info.get("in_toxin", false)):
+	if bool(info.get("in_toxin", false)) or str(info.get("kind", "")) == "toxin":
 		var mm := float(info.get("move_mult", 1.0))
 		var eps := float(info.get("energy_per_sec", 0.0))
-		return "☣️污染垫·%s 速×%.0f%% ⚡%.1f/s" % [level, mm * 100.0, eps]
-	return "🟢污染 无"
+		return "机制 ☣️毒·%s 速×%.0f%% 耗电%.1f/s" % [level, mm * 100.0, eps]
+	return "机制 无(非毒垫)"
 
 
 func _protocol_status() -> String:
@@ -474,20 +496,34 @@ func _expedition_system() -> ExpeditionSystem:
 func _wave_dev_status() -> String:
 	var wave := get_tree().get_first_node_in_group("wave_system") as WaveSystem
 	if wave == null:
-		return "波次 —"
-	if wave.expedition_active:
-		return "波次 战斗中"
-	match RunState.expedition_phase:
-		RunState.ExpeditionPhase.PREPARE:
-			return "波次 整备"
-		RunState.ExpeditionPhase.COMBAT:
-			return "波次 战斗中"
-		RunState.ExpeditionPhase.REWARD:
-			return "波次 战利品"
-		RunState.ExpeditionPhase.CHECKPOINT:
-			return "波次 撤离点"
+		return "波 —"
+	if _expedition_system() != null:
+		if wave.expedition_active:
+			return "波 战斗中"
+		match RunState.expedition_phase:
+			RunState.ExpeditionPhase.PREPARE:
+				return "波 整备"
+			RunState.ExpeditionPhase.COMBAT:
+				return "波 战斗中"
+			RunState.ExpeditionPhase.REWARD:
+				return "波 战利品"
+			RunState.ExpeditionPhase.CHECKPOINT:
+				return "波 撤离点"
+			_:
+				return "波 待命"
+	if wave.logic == null:
+		return "波 —"
+	match wave.logic.state:
+		WaveLogic.State.IDLE:
+			return "波 空闲"
+		WaveLogic.State.PREPARE:
+			return "波 预备 %.1fs" % wave.logic.prepare_left
+		WaveLogic.State.COMBAT:
+			return "波 战斗"
+		WaveLogic.State.DONE:
+			return "波 清场"
 		_:
-			return "波次 待命"
+			return "波 ?"
 
 
 func _current_objective() -> String:
@@ -497,9 +533,9 @@ func _current_objective() -> String:
 	if expedition:
 		return expedition.objective_text()
 	if RunState.metal + RunState.metal_spent <= Balance.START_METAL:
-		return "🎯 采集金属 · 左键互动兴趣点 · 左键点敌优先集火"
+		return "🎯 WASD 移动，靠近 🔩 自动采集，B 建造"
 	if RunState.modules_built <= 0:
-		return "🎯 按 B 建造能源与净化器"
+		return "🎯 按 B 建造能源与净化器 · 左键互动兴趣点"
 	var bs := _beacon_system()
 	if bs and bs.get_logic().all_done():
 		return "🎯 全部信标已修复"

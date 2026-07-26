@@ -31,6 +31,19 @@ func test_escalation_raises_active_zone_and_global_cap() -> void:
 	assert_gt(AmbientSpawnLogic.global_cap(100.0, "d"), AmbientSpawnLogic.global_cap(100.0, "a"))
 
 
+func test_escalation_time_floor_blocks_zero_pressure_sweep() -> void:
+	# Roaming with 0% repair still builds a pressure floor over time.
+	assert_gt(AmbientSpawnLogic.escalation(0.0, 180.0, 0.0), 0.15)
+	assert_gt(AmbientSpawnLogic.escalation(0.0, 420.0, 0.0), 0.4)
+	# Repair remains the stronger late lever.
+	assert_almost_eq(AmbientSpawnLogic.escalation(100.0, 0.0, 0.0), 1.0, 0.001)
+
+
+func test_escalation_loot_floor_from_metal_gained() -> void:
+	assert_gt(AmbientSpawnLogic.escalation(0.0, 0.0, 90.0), 0.2)
+	assert_gte(AmbientSpawnLogic.escalation(0.0, 0.0, 200.0), AmbientSpawnLogic.escalation(0.0, 0.0, 90.0))
+
+
 func test_pick_kind_a_only_melee_or_ranged() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1

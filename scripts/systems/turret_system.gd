@@ -24,8 +24,8 @@ func _process(delta: float) -> void:
 		var origin := machine.get_world_position_of_cell(cell)
 		var silence := Silencer.cooldown_mult_at(origin, get_tree())
 		var cd: float = float(_cooldowns.get(cell, 0.0))
-		# Inside silence ring: cooldown recovers slower, not just next-shot longer.
-		var recover := delta / maxf(silence, 1.0)
+		# Inside silence ring: cooldown recovers slower (assigned CD is not also multiplied).
+		var recover := TurretFireLogic.recover_delta(delta, silence)
 		cd = maxf(0.0, cd - recover)
 		_cooldowns[cell] = cd
 		if cd > 0.0:
@@ -36,13 +36,15 @@ func _process(delta: float) -> void:
 		if not energy_rt.try_spend(view.def.turret_energy_per_shot * RunBuffs.turret_energy_mult()):
 			continue
 		var dmg := view.def.turret_damage * RunBuffs.turret_damage_mult()
-		if view.def.id == &"scatter_turret":
+		if view.def.turret_pellets_per_shot() >= 2:
 			# One energy spend, dual-shot with small angle spread.
 			_spawn_bullet(origin, target, dmg, -SCATTER_ANGLE)
 			_spawn_bullet(origin, target, dmg, SCATTER_ANGLE)
 		else:
 			_spawn_bullet(origin, target, dmg)
-		_cooldowns[cell] = view.def.turret_cooldown * RunBuffs.turret_cooldown_mult() * silence
+		_cooldowns[cell] = TurretFireLogic.assigned_cooldown(
+			view.def.turret_cooldown, RunBuffs.turret_cooldown_mult(), silence
+		)
 
 
 

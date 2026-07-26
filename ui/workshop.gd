@@ -51,10 +51,24 @@ func _build_ui() -> void:
 	margin.add_theme_constant_override("margin_bottom", 32)
 	add_child(margin)
 
+	var root := VBoxContainer.new()
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_theme_constant_override("separation", 12)
+	margin.add_child(root)
+
+	var start_btn := Button.new()
+	start_btn.text = "开始远征"
+	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	start_btn.custom_minimum_size = Vector2(0, 52)
+	start_btn.add_theme_font_size_override("font_size", 22)
+	start_btn.pressed.connect(_on_start)
+	root.add_child(start_btn)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_child(scroll)
+	root.add_child(scroll)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -121,17 +135,6 @@ func _build_ui() -> void:
 		_unlock_buttons[id_str] = btn
 		vbox.add_child(btn)
 
-	var spacer3 := Control.new()
-	spacer3.custom_minimum_size = Vector2(0, 16)
-	vbox.add_child(spacer3)
-
-	var start_btn := Button.new()
-	start_btn.text = "开始远征"
-	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	start_btn.custom_minimum_size = Vector2(0, 48)
-	start_btn.add_theme_font_size_override("font_size", 20)
-	start_btn.pressed.connect(_on_start)
-	vbox.add_child(start_btn)
 
 
 func _refresh() -> void:

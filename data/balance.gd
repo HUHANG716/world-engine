@@ -1,10 +1,11 @@
 class_name Balance
 extends Object
 
-# Economy pressure (Task 7): scarcer metal, higher module costs.
-# START_METAL=28; wrecks 5+7+5+4=21 → map metal ~652; harvest 6 base / ×2.2 scrap arm.
+# Economy pressure: scarcer metal, higher module costs.
+# START_METAL=28; zone wrecks ~654 metal; harvest 6 base / ×2.2 scrap arm.
 # REPAIR_RATE 4%/s → ~17.5s to 70% with 1 purifier, faster with 2.
 # Wave: 8*8 dps peak theoretical; core 100 HP + turrets keep it survivable.
+# 2026-07-26 pass: silencer 2.2, caller band ∩ gun range, no ambient metal farm.
 
 const CELL_SIZE := 32.0
 const BASE_MOVE_SPEED := 120.0
@@ -83,7 +84,7 @@ const SILENCER_SPEED := 62.0
 const SILENCER_DAMAGE := 14.0
 const SILENCER_ATTACK_INTERVAL := 1.05
 const SILENCER_AURA_RADIUS := 280.0
-const SILENCER_COOLDOWN_MULT := 3.2  # turrets crawl inside ring
+const SILENCER_COOLDOWN_MULT := 2.2  # focus-fire still hurts; multi-turret can answer
 
 const CALLER_HP := 240.0           # backliner; not 2-shot by dual guns
 const CALLER_SPEED := 68.0         # kites hard
@@ -93,8 +94,11 @@ const CALLER_SUMMON_INTERVAL := 4.5
 const CALLER_SUMMON_WINDUP := 0.5
 const CALLER_SUMMON_COUNT := 3
 const CALLER_MAX_LIVE_SUMMONS := 8
-const CALLER_PREFER_MIN := 300.0   # stay outside gun turret range (160)
-const CALLER_PREFER_MAX := 400.0
+const CALLER_PREFER_MIN := 145.0  # below gun 160 so chase can finish
+const CALLER_PREFER_MAX := 230.0
+const AMBIENT_KILL_METAL := 0  # no stall-farm metal from wilds
+const OUTPOST_METAL := 28
+const RICH_MINE_METAL := 40.0
 
 const EXECUTOR_HP := 1750.0        # longer C/D finale
 const EXECUTOR_SPEED := 44.0
@@ -106,7 +110,7 @@ const EXECUTOR_CONE_WINDUP := 0.5
 const EXECUTOR_CORE_LOCK_INTERVAL := 3.2
 const EXECUTOR_CORE_LOCK_DAMAGE := 12.0
 const EXECUTOR_PHASE2_DR := 0.4       # tougher reinforce window
-const EXECUTOR_KILL_METAL := 28
+const EXECUTOR_KILL_METAL := 22
 const SPECIAL_TRASH_SCALE := 0.85
 
 # Per-beacon difficulty (count power, stat mults, prepare)

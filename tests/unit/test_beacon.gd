@@ -12,7 +12,7 @@ func test_beacon_exports_and_visual() -> void:
 	var b := Beacon.new()
 	b.id = "a"
 	b.display_name = "荒原信标"
-	b.emoji = "🌱"
+	b.emoji = "📡"
 	add_child_autofree(b)
 	await get_tree().process_frame
 	assert_eq(b.id, "a")
@@ -30,7 +30,7 @@ func test_beacon_visual_state_locked_dim() -> void:
 	b.set_visual_state(BeaconLogic.State.ACTIVE)
 	assert_almost_eq(b.modulate.r, 1.0, 0.05)
 	b.set_visual_state(BeaconLogic.State.DONE)
-	assert_gt(b.modulate.g, 0.9)
+	assert_gt(b.modulate.b, 0.85)  # cyan complete
 
 
 func _find_collision(n: Node) -> CollisionShape2D:
