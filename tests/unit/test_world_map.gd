@@ -69,17 +69,20 @@ func test_world_map_has_pois_and_toxin() -> void:
 	assert_eq(elites, 4)
 
 
-func test_world_map_has_zone_dividers() -> void:
+func test_world_map_has_corridor_walls_not_dividers() -> void:
 	var wm: WorldMap = preload("res://scenes/run/world_map.tscn").instantiate() as WorldMap
 	add_child_autofree(wm)
 	await get_tree().process_frame
 	var divs := 0
+	var corridors := 0
 	for c in wm.get_children():
 		var n := str(c.name)
 		if n.begins_with("DivV_") or n.begins_with("DivH_"):
 			divs += 1
-	# 3 borders × 2 segments each
-	assert_eq(divs, 6)
+		if n.begins_with("CorridorWall_"):
+			corridors += 1
+	assert_eq(divs, 0)
+	assert_eq(corridors, WorldMap.WALL_SEGS.size())
 
 
 func test_run_includes_world_map_before_machine() -> void:

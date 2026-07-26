@@ -77,11 +77,32 @@ func _ready() -> void:
 		_build_map()
 
 
+## Corridor bulk walls (center, size). Never cover plaza disks (~r480) or open strips.
+## Gate plugs (~96px) left open at (-200,-1500), (-900,200), (1400,100) for Task 3.
+const WALL_SEGS: Array = [
+	[Vector2(0, -800), Vector2(900, 500)],
+	[Vector2(0, 400), Vector2(700, 450)],
+	[Vector2(-600, -200), Vector2(400, 280)],
+	[Vector2(600, -200), Vector2(400, 280)],
+	[Vector2(-900, -900), Vector2(500, 120)],
+	[Vector2(-400, -1200), Vector2(140, 400)],
+	[Vector2(400, -2100), Vector2(120, 350)],
+	[Vector2(500, -1400), Vector2(400, 100)],
+	[Vector2(-900, 900), Vector2(160, 500)],
+	[Vector2(-1100, 500), Vector2(400, 100)],
+	[Vector2(900, 900), Vector2(200, 400)],
+	[Vector2(1200, 500), Vector2(500, 120)],
+	[Vector2(-2500, 0), Vector2(200, 800)],
+	[Vector2(2500, -400), Vector2(200, 900)],
+	[Vector2(0, -2600), Vector2(1200, 160)],
+	[Vector2(0, 2600), Vector2(1200, 160)],
+]
+
 func _build_map() -> void:
 	_add_zones()
 	_add_paths()
 	_add_walls()
-	_add_zone_dividers()  # long border walls; gates are the only short crossings
+	_add_corridor_walls()
 	_add_zone_structure()
 	_add_toxin_pads()
 	_spawn_wrecks()
@@ -93,24 +114,55 @@ func get_toxin_rects() -> Array[Rect2]:
 	return TOXIN_RECTS
 
 
+func _zone_floor_polys() -> Array[PackedVector2Array]:
+	# Irregular zone floors (visual); slight overlap OK.
+	return [
+		# A — NW wasteland plaza + west/north corridor stubs
+		PackedVector2Array([
+			Vector2(-2800, -2800), Vector2(-900, -2800), Vector2(-700, -900),
+			Vector2(-1200, -700), Vector2(-2800, -900),
+		]),
+		# B — NE industrial plaza + north/east stubs
+		PackedVector2Array([
+			Vector2(400, -2800), Vector2(2800, -2800), Vector2(2800, -900),
+			Vector2(2000, -700), Vector2(600, -1000), Vector2(300, -1600),
+		]),
+		# C — SW pollution plaza + west/south stubs
+		PackedVector2Array([
+			Vector2(-2800, -400), Vector2(-1000, -200), Vector2(-700, 800),
+			Vector2(-900, 2200), Vector2(-2800, 2400), Vector2(-2800, 400),
+		]),
+		# D — SE core plaza + east/south stubs
+		PackedVector2Array([
+			Vector2(600, 600), Vector2(1800, 400), Vector2(2800, 600),
+			Vector2(2800, 2600), Vector2(800, 2600), Vector2(500, 1600),
+		]),
+	]
+
+
 func _add_zones() -> void:
 	var zones := Node2D.new()
 	zones.name = "Zones"
 	zones.z_index = -10
 	add_child(zones)
 	var half := MAP_HALF
-	var quads: Array[PackedVector2Array] = [
-		PackedVector2Array([Vector2(-half, -half), Vector2(0, -half), Vector2(0, 0), Vector2(-half, 0)]),
-		PackedVector2Array([Vector2(0, -half), Vector2(half, -half), Vector2(half, 0), Vector2(0, 0)]),
-		PackedVector2Array([Vector2(-half, 0), Vector2(0, 0), Vector2(0, half), Vector2(-half, half)]),
-		PackedVector2Array([Vector2(0, 0), Vector2(half, 0), Vector2(half, half), Vector2(0, half)]),
-	]
+	var base := Polygon2D.new()
+	base.name = "BaseFloor"
+	base.color = Color("1A1F24")
+	base.polygon = PackedVector2Array([
+		Vector2(-half, -half), Vector2(half, -half),
+		Vector2(half, half), Vector2(-half, half),
+	])
+	zones.add_child(base)
+	var floor_polys := _zone_floor_polys()
 	for i in ZONES.size():
 		var z: Dictionary = ZONES[i]
 		var floor_poly := Polygon2D.new()
 		floor_poly.name = "Zone_%s" % str(z["id"])
-		floor_poly.color = z["color"] as Color
-		floor_poly.polygon = quads[i]
+		var tint: Color = z["color"] as Color
+		tint.a = 0.85
+		floor_poly.color = tint
+		floor_poly.polygon = floor_polys[i]
 		zones.add_child(floor_poly)
 
 
@@ -119,11 +171,21 @@ func _add_paths() -> void:
 	paths.name = "Paths"
 	paths.z_index = -9
 	add_child(paths)
+	var a := zone_center("a")
+	var b := zone_center("b")
+	var c := zone_center("c")
+	var d := zone_center("d")
+	# Main corridor centerlines + mid L detour stub
 	var pairs: Array = [
-		[Vector2(-1200, -1200), Vector2(1200, -1200)],
-		[Vector2(-1200, -1200), Vector2(-1200, 1200)],
-		[Vector2(1200, -1200), Vector2(1200, 1200)],
-		[Vector2(-1200, 1200), Vector2(1200, 1200)],
+		[Vector2(-1400, -1650), Vector2(900, -1650)],  # A–B north main
+		[Vector2(-1750, -1200), Vector2(-1750, 700)],  # A–C west main
+		[Vector2(1400, -1500), Vector2(1400, 1200)],  # B–D east main
+		[Vector2(-1600, 1150), Vector2(1400, 1150)],  # C–D south main
+		[Vector2(1100, -200), Vector2(-1800, -200)],  # mid B–C L horizontal
+		[a, b],
+		[a, c],
+		[b, d],
+		[c, d],
 	]
 	for p in pairs:
 		paths.add_child(_make_path_strip(p[0] as Vector2, p[1] as Vector2))
@@ -149,6 +211,12 @@ func _add_walls() -> void:
 	_make_wall("WallRight", Vector2(half + t * 0.5, 0), Vector2(t, half * 2))
 
 
+func _add_corridor_walls() -> void:
+	for i in WALL_SEGS.size():
+		var seg: Array = WALL_SEGS[i]
+		_make_wall("CorridorWall_%d" % i, seg[0] as Vector2, seg[1] as Vector2)
+
+
 func _make_wall(wall_name: String, pos: Vector2, size: Vector2) -> void:
 	var body := StaticBody2D.new()
 	body.name = wall_name
@@ -171,56 +239,13 @@ func _make_wall(wall_name: String, pos: Vector2, size: Vector2) -> void:
 	add_child(body)
 
 
-## Seal zone borders so shortcut gates matter. Detour = other zones / pay metal.
-## Opening must match MapPoi gate plug (~90px) so open gates are passable.
-const DIVIDER_THICK := 48.0
-const GATE_PASS_GAP := 96.0
-
-
-func _add_zone_dividers() -> void:
-	var half := MAP_HALF
-	# A|B border (x=0, north half) — gate at (0, -1200)
-	_divider_vertical("AB", 0.0, -half, 0.0, -1200.0, GATE_PASS_GAP)
-	# A|C border (y=0, west half) — gate at (-1200, 0)
-	_divider_horizontal("AC", 0.0, -half, 0.0, -1200.0, GATE_PASS_GAP)
-	# B|D border (y=0, east half) — gate at (1200, 0)
-	_divider_horizontal("BD", 0.0, 0.0, half, 1200.0, GATE_PASS_GAP)
-	# C|D stays open (south path) so map is not a hard four-box prison.
-
-
-func _divider_vertical(tag: String, x: float, y0: float, y1: float, gap_y: float, gap: float) -> void:
-	var lo := minf(y0, y1)
-	var hi := maxf(y0, y1)
-	var g0 := gap_y - gap * 0.5
-	var g1 := gap_y + gap * 0.5
-	if g0 > lo + 4.0:
-		var h := g0 - lo
-		_make_wall("DivV_%s_a" % tag, Vector2(x, lo + h * 0.5), Vector2(DIVIDER_THICK, h))
-	if hi > g1 + 4.0:
-		var h2 := hi - g1
-		_make_wall("DivV_%s_b" % tag, Vector2(x, g1 + h2 * 0.5), Vector2(DIVIDER_THICK, h2))
-
-
-func _divider_horizontal(tag: String, y: float, x0: float, x1: float, gap_x: float, gap: float) -> void:
-	var lo := minf(x0, x1)
-	var hi := maxf(x0, x1)
-	var g0 := gap_x - gap * 0.5
-	var g1 := gap_x + gap * 0.5
-	if g0 > lo + 4.0:
-		var w := g0 - lo
-		_make_wall("DivH_%s_a" % tag, Vector2(lo + w * 0.5, y), Vector2(w, DIVIDER_THICK))
-	if hi > g1 + 4.0:
-		var w2 := hi - g1
-		_make_wall("DivH_%s_b" % tag, Vector2(g1 + w2 * 0.5, y), Vector2(w2, DIVIDER_THICK))
-
-
 func _add_zone_structure() -> void:
 	var props := Node2D.new()
 	props.name = "ZoneProps"
 	props.z_index = -8
 	add_child(props)
 	# Industrial corridors (zone B) — denser maze
-	var b := Vector2(1200, -1200)
+	var b := zone_center("b")
 	_add_prop_block(props, b + Vector2(-300, -80), Vector2(40, 600), Color(0.25, 0.18, 0.12, 0.95))
 	_add_prop_block(props, b + Vector2(300, 40), Vector2(40, 560), Color(0.25, 0.18, 0.12, 0.95))
 	_add_prop_block(props, b + Vector2(0, -360), Vector2(480, 36), Color(0.28, 0.2, 0.12, 0.95))
@@ -228,11 +253,11 @@ func _add_zone_structure() -> void:
 	_add_prop_block(props, b + Vector2(-100, -20), Vector2(240, 32), Color(0.3, 0.22, 0.14, 0.95))
 	_add_prop_block(props, b + Vector2(160, 160), Vector2(36, 200), Color(0.28, 0.2, 0.12, 0.95))
 	# Wasteland A: open markers only
-	var a := Vector2(-1200, -1200)
+	var a := zone_center("a")
 	_add_prop_block(props, a + Vector2(0, -560), Vector2(100, 14), Color(0.4, 0.45, 0.5, 0.35), false)
 	_add_prop_block(props, a + Vector2(-500, 0), Vector2(14, 100), Color(0.4, 0.45, 0.5, 0.3), false)
 	# Finale D: ring + chokepoint stubs (solid gaps to force approach choice)
-	var d := Vector2(1200, 1200)
+	var d := zone_center("d")
 	for ang in [0.0, PI * 0.5, PI, PI * 1.5]:
 		var p := d + Vector2(cos(ang), sin(ang)) * 420.0
 		_add_prop_block(props, p, Vector2(100, 22), Color(0.35, 0.45, 0.25, 0.8), false)
