@@ -7,12 +7,6 @@ const ZONE_COLORS := {
 	"c": Color("3D2E4A"),
 	"d": Color("3D4A2E"),
 }
-const ZONE_CENTERS := {
-	"a": Vector2(-1200, -1200),
-	"b": Vector2(1200, -1200),
-	"c": Vector2(-1200, 1200),
-	"d": Vector2(1200, 1200),
-}
 
 
 func _ready() -> void:
@@ -28,14 +22,13 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	draw_rect(rect, Color(0.05, 0.07, 0.1, 0.85))
-	var hw := size.x * 0.5
-	var hh := size.y * 0.5
-	draw_rect(Rect2(0, 0, hw, hh), ZONE_COLORS["a"])
-	draw_rect(Rect2(hw, 0, hw, hh), ZONE_COLORS["b"])
-	draw_rect(Rect2(0, hh, hw, hh), ZONE_COLORS["c"])
-	draw_rect(Rect2(hw, hh, hw, hh), ZONE_COLORS["d"])
-	draw_line(Vector2(hw, 0), Vector2(hw, size.y), Color(1, 1, 1, 0.12), 1.0)
-	draw_line(Vector2(0, hh), Vector2(size.x, hh), Color(1, 1, 1, 0.12), 1.0)
+	for z in WorldMap.ZONES:
+		var id := str(z["id"])
+		var center_map := _world_to_map(WorldMap.zone_center(id))
+		var zone_col: Color = ZONE_COLORS.get(id, Color(0.2, 0.22, 0.25))
+		var soft := Color(zone_col.r, zone_col.g, zone_col.b, 0.55)
+		draw_circle(center_map, 28.0, soft)
+		draw_circle(center_map, 18.0, Color(zone_col.r, zone_col.g, zone_col.b, 0.35))
 	draw_rect(rect, Color(0.7, 0.75, 0.8, 0.5), false, 2.0)
 
 	var fog := _explore_fog()
@@ -43,8 +36,9 @@ func _draw() -> void:
 	var logic: BeaconLogic = bs.get_logic() if bs else null
 
 	# Beacons (always shown as orientation anchors)
-	for id in ZONE_CENTERS.keys():
-		var pos: Vector2 = _world_to_map(ZONE_CENTERS[id])
+	for z in WorldMap.ZONES:
+		var id := str(z["id"])
+		var pos: Vector2 = _world_to_map(WorldMap.zone_center(id))
 		var col := Color(0.5, 0.55, 0.5, 0.7)
 		var r := 4.0
 		if logic:

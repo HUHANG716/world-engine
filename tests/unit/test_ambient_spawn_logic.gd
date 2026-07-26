@@ -37,3 +37,10 @@ func test_pick_kind_a_only_melee_or_ranged() -> void:
 	for i in 40:
 		var k := AmbientSpawnLogic.pick_kind("a", rng)
 		assert_true(k == 0 or k == 4, "A zone only sweeper/spitfire, got %d" % k)
+
+
+func test_ambient_spawn_system_zone_center_matches_world_map() -> void:
+	var sys := AmbientSpawnSystem.new()
+	add_child_autofree(sys)
+	for id in ["a", "b", "c", "d"]:
+		assert_eq(sys._zone_center(id), WorldMap.zone_center(id))

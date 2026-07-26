@@ -13,12 +13,6 @@ const CHARGER_SCENE := preload("res://scenes/run/enemies/charger.tscn")
 const REFILL_INTERVAL := 3.5
 const MIN_SPAWN_DIST := 420.0
 const MAX_SPAWN_DIST := 780.0
-const ZONE_CENTERS := {
-	"a": Vector2(-1200, -1200),
-	"b": Vector2(1200, -1200),
-	"c": Vector2(-1200, 1200),
-	"d": Vector2(1200, 1200),
-}
 
 var _refill_cd: float = 1.0
 var _rng := RandomNumberGenerator.new()
@@ -181,15 +175,19 @@ func _spawn_one(zone_id: String) -> bool:
 	return true
 
 
+func _zone_center(zone_id: String) -> Vector2:
+	return WorldMap.zone_center(zone_id)
+
+
 func _pick_spawn_pos(zone_id: String, machine: Node2D) -> Vector2:
-	var center: Vector2 = ZONE_CENTERS.get(zone_id, Vector2.ZERO)
+	var center: Vector2 = _zone_center(zone_id)
+	var half := WorldMap.MAP_HALF - 100.0
 	for _try in 12:
 		var ang := _rng.randf() * TAU
 		var dist := _rng.randf_range(180.0, 520.0)
 		var pos := center + Vector2(cos(ang), sin(ang)) * dist
-		# Keep inside map roughly
-		pos.x = clampf(pos.x, -2400.0, 2400.0)
-		pos.y = clampf(pos.y, -2400.0, 2400.0)
+		pos.x = clampf(pos.x, -half, half)
+		pos.y = clampf(pos.y, -half, half)
 		if machine == null:
 			return pos
 		var d := pos.distance_to(machine.global_position)
