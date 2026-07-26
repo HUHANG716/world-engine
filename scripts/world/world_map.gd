@@ -84,7 +84,8 @@ const WALL_SEGS: Array = [
 	[Vector2(-400, -1200), Vector2(140, 400)],
 	[Vector2(400, -2100), Vector2(120, 350)],
 	[Vector2(500, -1400), Vector2(400, 100)],
-	[Vector2(-900, 900), Vector2(160, 500)],
+	# C east seal — top edge ≤1040 so C–D main (y=1150 ±100) stays open
+	[Vector2(-900, 850), Vector2(160, 380)],
 	[Vector2(-1100, 500), Vector2(400, 100)],
 	[Vector2(900, 900), Vector2(200, 400)],
 	# West of B–D strip so x=1400 ±100 stays open (right edge <1300)
