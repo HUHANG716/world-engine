@@ -82,7 +82,7 @@ func _announce(p: int) -> void:
 
 
 func _start_reinforce() -> void:
-	_dr_timer = 1.2
+	_dr_timer = 1.8
 	_spawn_reinforce_pack()
 
 
@@ -90,17 +90,17 @@ func _spawn_reinforce_pack() -> void:
 	var parent := get_tree().current_scene if is_inside_tree() else null
 	if parent == null:
 		return
-	for i in 3:
+	for i in 5:
 		var e: EnemyBase = SWEEPER_SCENE.instantiate() as EnemyBase
 		e.setup(
-			Balance.SWEEPER_HP * 0.9,
-			Balance.SWEEPER_SPEED,
-			Balance.SWEEPER_DAMAGE * 0.9,
+			Balance.SWEEPER_HP * 1.05,
+			Balance.SWEEPER_SPEED * 1.05,
+			Balance.SWEEPER_DAMAGE * 1.05,
 			Balance.SWEEPER_ATTACK_INTERVAL,
 			false
 		)
 		parent.add_child(e)
-		e.global_position = global_position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(40.0, 70.0)
+		e.global_position = global_position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(40.0, 80.0)
 
 
 func _physics_process(delta: float) -> void:

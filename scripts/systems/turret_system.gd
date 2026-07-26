@@ -21,12 +21,15 @@ func _process(delta: float) -> void:
 		var view: ModuleView = machine.modules[cell]
 		if view.def == null or not view.def.is_turret:
 			continue
+		var origin := machine.get_world_position_of_cell(cell)
+		var silence := Silencer.cooldown_mult_at(origin, get_tree())
 		var cd: float = float(_cooldowns.get(cell, 0.0))
-		cd = maxf(0.0, cd - delta)
+		# Inside silence ring: cooldown recovers slower, not just next-shot longer.
+		var recover := delta / maxf(silence, 1.0)
+		cd = maxf(0.0, cd - recover)
 		_cooldowns[cell] = cd
 		if cd > 0.0:
 			continue
-		var origin := machine.get_world_position_of_cell(cell)
 		var target := _nearest_enemy(origin, view.def.turret_range * RunBuffs.turret_range_mult(), enemies)
 		if target == null:
 			continue
@@ -39,7 +42,6 @@ func _process(delta: float) -> void:
 			_spawn_bullet(origin, target, dmg, SCATTER_ANGLE)
 		else:
 			_spawn_bullet(origin, target, dmg)
-		var silence := Silencer.cooldown_mult_at(origin, get_tree())
 		_cooldowns[cell] = view.def.turret_cooldown * RunBuffs.turret_cooldown_mult() * silence
 
 
