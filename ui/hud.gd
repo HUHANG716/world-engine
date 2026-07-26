@@ -305,8 +305,6 @@ func _pollution_status(machine: Machine) -> String:
 	var kind := str(info.get("kind", "none"))
 	if kind == "toxin" or bool(info.get("in_toxin", false)):
 		return "☣️污染垫·%s %.1f/s" % [level, dps]
-	if kind == "haze" and dps > 0.0:
-		return "🌫️区霾·%s %.1f/s" % [level, dps]
 	return "🟢污染 无"
 
 
@@ -341,11 +339,8 @@ func _status_strip_color(machine: Machine) -> Color:
 	if zs == null:
 		return Color(0.85, 0.9, 0.95, 1.0)
 	var info := zs.query_at(machine.global_position)
-	var dps := float(info.get("dps", 0.0))
 	if bool(info.get("in_toxin", false)):
 		return Color(0.55, 1.0, 0.45, 1.0)  # toxic green
-	if dps > 0.0:
-		return Color(1.0, 0.75, 0.4, 1.0)  # haze amber
 	return Color(0.85, 0.9, 0.95, 1.0)
 
 

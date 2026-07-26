@@ -1,6 +1,6 @@
 class_name ZoneHazardSystem
 extends Node
-## Spatial toxin pads (zone C) + zone haze; both scale with active beacon repair.
+## Spatial toxin pads only (zone C). No whole-zone haze / ambient hazard DPS.
 
 
 func _ready() -> void:
@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
 
 
 ## Public snapshot for HUD / tools.
-## keys: dps, in_toxin, kind ("none"|"toxin"|"haze"), zone_id, level ("无"|"轻"|"中"|"重"), label
+## keys: dps, in_toxin, kind ("none"|"toxin"), zone_id, level ("无"|"轻"|"中"|"重"), label
 func query_at(pos: Vector2) -> Dictionary:
 	var zone_id := _zone_at(pos)
 	var esc := AmbientSpawnLogic.escalation(RunState.repair)
@@ -40,17 +40,6 @@ func query_at(pos: Vector2) -> Dictionary:
 			"zone_id": zone_id,
 			"level": level_for_dps(toxin),
 			"label": "污染垫",
-		}
-
-	var haze := _haze_dps_at(zone_id, active, esc)
-	if haze > 0.0:
-		return {
-			"dps": haze,
-			"in_toxin": false,
-			"kind": "haze",
-			"zone_id": zone_id,
-			"level": level_for_dps(haze),
-			"label": "区霾",
 		}
 
 	return {
@@ -87,20 +76,6 @@ func _toxin_dps_at(pos: Vector2, zone_id: String, active: String, esc: float) ->
 		if grown.has_point(pos):
 			return 7.5 * (1.0 + esc * 0.65)
 	return 0.0
-
-
-func _haze_dps_at(zone_id: String, active: String, esc: float) -> float:
-	var diff := Balance.zone_diff(zone_id)
-	var base := float(diff.get("hazard", 0.0))
-	if base <= 0.0:
-		# Mild pressure in active zone as repair climbs (A/B get light heat).
-		if zone_id == active and esc >= 0.45:
-			return 1.2 * esc
-		return 0.0
-	var mult := 1.0 + esc * 0.8
-	if zone_id == active:
-		mult += esc * 0.35
-	return base * mult
 
 
 func _active_zone_id() -> String:
