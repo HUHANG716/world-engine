@@ -27,9 +27,20 @@ func _load_defs() -> void:
 
 
 func _spawn_starting() -> void:
-	place_module(Vector2i(0, 0), &"core", true)
-	place_module(Vector2i(1, 0), &"leg", true)
-	place_module(Vector2i(-1, 0), &"leg", true)
+	MetaProgress.ensure_base_chassis()
+	apply_base_chassis(MetaProgress.base_chassis)
+
+
+func apply_base_chassis(chassis: Array) -> void:
+	RunState.clear_chassis_tracking()
+	for item in ChassisLogic.normalize(chassis):
+		var cell := Vector2i(int(item["cell"][0]), int(item["cell"][1]))
+		var id := StringName(str(item["id"]))
+		RunState.register_base_cell(cell, id)
+		if bool(item["destroyed"]):
+			RunState.mark_base_destroyed(cell)
+			continue
+		place_module(cell, id, true)
 
 
 func place_module(cell: Vector2i, id: StringName, free: bool = false) -> bool:
@@ -56,6 +67,7 @@ func place_module(cell: Vector2i, id: StringName, free: bool = false) -> bool:
 		RunState.energy_cap += def.energy_cap_bonus
 		RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
 	if not free:
+		RunState.register_temporary_cell(cell)
 		RunState.modules_built += 1
 	module_added.emit(cell, def)
 	return true
@@ -64,6 +76,8 @@ func place_module(cell: Vector2i, id: StringName, free: bool = false) -> bool:
 func dismantle(cell: Vector2i) -> bool:
 	if not RunState.can_build():
 		return false
+	if RunState.base_module_ids.has(cell):
+		return false
 	var id := grid.remove(cell)
 	if id == &"":
 		return false
@@ -71,6 +85,7 @@ func dismantle(cell: Vector2i) -> bool:
 	var view: ModuleView = modules[cell]
 	modules.erase(cell)
 	view.queue_free()
+	RunState.temporary_cells.erase(cell)
 	RunState.add_metal(int(def.metal_cost * RunBuffs.dismantle_refund()))
 	if def.energy_cap_bonus != 0.0:
 		RunState.energy_cap = maxf(Balance.START_ENERGY_CAP, RunState.energy_cap - def.energy_cap_bonus)
@@ -201,6 +216,9 @@ func _destroy_cell(cell: Vector2i) -> void:
 	var id := grid.get_id(cell)
 	if id == &"" or id == &"core":
 		return
+	if RunState.base_module_ids.has(cell):
+		RunState.mark_base_destroyed(cell)
+	RunState.temporary_cells.erase(cell)
 	grid.remove(cell)
 	var view: ModuleView = modules[cell]
 	modules.erase(cell)

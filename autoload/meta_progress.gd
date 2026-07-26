@@ -7,6 +7,7 @@ var scrap_core: int = 0
 var home_day: int = 0
 var unlocked: Dictionary = {}  # id -> true
 var upgrade_levels: Dictionary = {}  # id -> int
+var base_chassis: Array = []
 var _sc_granted_for_run: bool = false
 
 const UNLOCK_COSTS := {
@@ -24,6 +25,7 @@ const UNLOCK_COSTS := {
 
 func _ready() -> void:
 	load_save()
+	ensure_base_chassis()
 
 func load_save() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
@@ -44,6 +46,9 @@ func load_save() -> void:
 	if typeof(ul) == TYPE_DICTIONARY:
 		for k in ul:
 			upgrade_levels[str(k)] = int(ul[k])
+	# Missing key → normalize default (first migration)
+	base_chassis = ChassisLogic.normalize(data.get("base_chassis", []))
+	ensure_base_chassis()
 
 func save() -> void:
 	var data := {
@@ -51,10 +56,29 @@ func save() -> void:
 		"home_day": home_day,
 		"unlocked": unlocked.keys(),
 		"upgrade_levels": upgrade_levels,
+		"base_chassis": base_chassis,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
+
+
+func ensure_base_chassis() -> void:
+	base_chassis = ChassisLogic.normalize(base_chassis)
+
+
+func try_repair_base_module(cell_x: int, cell_y: int) -> bool:
+	ensure_base_chassis()
+	var result := ChassisLogic.apply_repair(base_chassis, cell_x, cell_y)
+	if not bool(result["ok"]):
+		return false
+	var cost := int(result["cost"])
+	if scrap_core < cost:
+		return false
+	scrap_core -= cost
+	base_chassis = result["chassis"]
+	save()
+	return true
 
 func is_unlocked(id: StringName) -> bool:
 	return unlocked.has(str(id))

@@ -5,6 +5,7 @@ var machine: Machine
 
 func before_each() -> void:
 	RunState.reset()
+	MetaProgress.base_chassis = ChassisLogic.default_chassis()
 	RunState.set_expedition_phase(RunState.ExpeditionPhase.PREPARE)
 	machine = preload("res://scenes/run/machine.tscn").instantiate()
 	add_child_autofree(machine)
@@ -91,3 +92,53 @@ func test_repair_rejects_full_health_and_combat() -> void:
 	machine.modules[Vector2i(0, 1)].hp *= 0.5
 	RunState.set_expedition_phase(RunState.ExpeditionPhase.COMBAT)
 	assert_false(machine.repair_module(Vector2i(0, 1)))
+
+
+func test_destroyed_base_leg_not_spawned() -> void:
+	MetaProgress.base_chassis = ChassisLogic.default_chassis()
+	MetaProgress.base_chassis[1]["destroyed"] = true  # (1,0) leg
+	var m := preload("res://scenes/run/machine.tscn").instantiate() as Machine
+	add_child_autofree(m)
+	await get_tree().process_frame
+	assert_false(m.modules.has(Vector2i(1, 0)))
+	assert_true(m.modules.has(Vector2i(0, 0)))
+	assert_true(m.modules.has(Vector2i(-1, 0)))
+	assert_true(RunState.base_module_ids.has(Vector2i(1, 0)))
+	assert_true(RunState.base_destroyed.get(Vector2i(1, 0), false))
+
+
+func test_paid_place_registers_temporary() -> void:
+	RunState.set_expedition_phase(RunState.ExpeditionPhase.PREPARE)
+	assert_true(machine.place_module(Vector2i(0, 1), &"solar", false))
+	assert_true(RunState.temporary_cells.get(Vector2i(0, 1), false))
+
+
+func test_free_base_place_not_temporary() -> void:
+	assert_false(RunState.temporary_cells.get(Vector2i(0, 0), false))
+	assert_false(RunState.temporary_cells.get(Vector2i(1, 0), false))
+	assert_false(RunState.temporary_cells.get(Vector2i(-1, 0), false))
+	assert_true(RunState.base_module_ids.has(Vector2i(0, 0)))
+	assert_true(RunState.base_module_ids.has(Vector2i(1, 0)))
+
+
+func test_destroy_base_marks_runstate() -> void:
+	machine.apply_damage_to_cell(Vector2i(1, 0), 999.0)
+	assert_true(RunState.base_destroyed.get(Vector2i(1, 0), false))
+	assert_false(machine.modules.has(Vector2i(1, 0)))
+
+
+func test_dismantle_blocks_base_chassis_modules() -> void:
+	RunState.set_expedition_phase(RunState.ExpeditionPhase.PREPARE)
+	assert_true(RunState.base_module_ids.has(Vector2i(1, 0)))
+	assert_true(machine.modules.has(Vector2i(1, 0)))
+	var metal_before := RunState.metal
+	assert_false(machine.dismantle(Vector2i(1, 0)))
+	assert_true(machine.modules.has(Vector2i(1, 0)))
+	assert_eq(machine.grid.get_id(Vector2i(1, 0)), &"leg")
+	assert_false(RunState.base_destroyed.get(Vector2i(1, 0), false))
+	assert_eq(RunState.metal, metal_before)
+	assert_true(machine.place_module(Vector2i(0, 1), &"solar", false))
+	assert_true(RunState.temporary_cells.get(Vector2i(0, 1), false))
+	assert_true(machine.dismantle(Vector2i(0, 1)))
+	assert_false(machine.modules.has(Vector2i(0, 1)))
+	assert_false(RunState.temporary_cells.get(Vector2i(0, 1), false))
