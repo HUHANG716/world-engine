@@ -5,6 +5,13 @@ const SAVE_PATH := "user://meta_save.json"
 
 var scrap_core: int = 0
 var home_day: int = 0
+var food: int = 8
+var medicine: int = 2
+var housing_cap: int = 6
+var healthy_count: int = 4
+var hungry_count: int = 0
+var sick_count: int = 0
+var days_unhoused: int = 0
 var unlocked: Dictionary = {}  # id -> true
 var upgrade_levels: Dictionary = {}  # id -> int
 var base_chassis: Array = []
@@ -38,6 +45,13 @@ func load_save() -> void:
 		return
 	scrap_core = int(data.get("scrap_core", 0))
 	home_day = maxi(0, int(data.get("home_day", 0)))
+	food = maxi(0, int(data.get("food", 8)))
+	medicine = maxi(0, int(data.get("medicine", 2)))
+	housing_cap = maxi(0, int(data.get("housing_cap", 6)))
+	healthy_count = maxi(0, int(data.get("healthy_count", 4)))
+	hungry_count = maxi(0, int(data.get("hungry_count", 0)))
+	sick_count = maxi(0, int(data.get("sick_count", 0)))
+	days_unhoused = maxi(0, int(data.get("days_unhoused", 0)))
 	unlocked = {}
 	for id in data.get("unlocked", []):
 		unlocked[str(id)] = true
@@ -54,6 +68,13 @@ func save() -> void:
 	var data := {
 		"scrap_core": scrap_core,
 		"home_day": home_day,
+		"food": food,
+		"medicine": medicine,
+		"housing_cap": housing_cap,
+		"healthy_count": healthy_count,
+		"hungry_count": hungry_count,
+		"sick_count": sick_count,
+		"days_unhoused": days_unhoused,
 		"unlocked": unlocked.keys(),
 		"upgrade_levels": upgrade_levels,
 		"base_chassis": base_chassis,
@@ -110,11 +131,41 @@ func try_buy_upgrade(id: StringName) -> bool:
 	save()
 	return true
 
-func settle_checkpoint(insured_amount: int) -> void:
-	var result := MetaLogic.checkpoint_result(scrap_core, home_day, insured_amount)
-	scrap_core = int(result["scrap_core"])
-	home_day = int(result["home_day"])
+func home_state_dict() -> Dictionary:
+	return {
+		"food": food,
+		"medicine": medicine,
+		"housing_cap": housing_cap,
+		"healthy_count": healthy_count,
+		"hungry_count": hungry_count,
+		"sick_count": sick_count,
+		"days_unhoused": days_unhoused,
+		"home_day": home_day,
+	}
+
+
+func apply_day_result(result: Dictionary) -> void:
+	var n: Dictionary = result.get("state", {})
+	food = maxi(0, int(n.get("food", food)))
+	medicine = maxi(0, int(n.get("medicine", medicine)))
+	housing_cap = maxi(0, int(n.get("housing_cap", housing_cap)))
+	healthy_count = maxi(0, int(n.get("healthy_count", healthy_count)))
+	hungry_count = maxi(0, int(n.get("hungry_count", hungry_count)))
+	sick_count = maxi(0, int(n.get("sick_count", sick_count)))
+	days_unhoused = maxi(0, int(n.get("days_unhoused", days_unhoused)))
+	home_day = maxi(0, int(n.get("home_day", home_day)))
 	save()
+
+
+func population() -> int:
+	return healthy_count + hungry_count + sick_count
+
+
+func settle_checkpoint(insured_amount: int, incoming: Dictionary = {}) -> Dictionary:
+	scrap_core += maxi(0, insured_amount)
+	var r := HomeDayLogic.resolve(home_state_dict(), incoming)
+	apply_day_result(r)
+	return r
 
 
 func grant_run_scrap(completed_ids: Array, won: bool) -> int:

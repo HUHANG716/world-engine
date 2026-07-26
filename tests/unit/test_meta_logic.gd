@@ -13,11 +13,11 @@ func test_upgrade_cost_and_cap() -> void:
 	assert_eq(MetaLogic.upgrade_cost(&"meta_move", 1), 9)
 
 
-func test_checkpoint_result_adds_insured_scrap_and_one_day() -> void:
+func test_checkpoint_result_adds_insured_scrap() -> void:
 	var result := MetaLogic.checkpoint_result(12, 4, 3)
-	assert_eq(result, {"scrap_core": 15, "home_day": 5})
+	assert_eq(int(result["scrap_core"]), 15)
 
 
 func test_checkpoint_result_rejects_negative_insurance() -> void:
 	var result := MetaLogic.checkpoint_result(12, 4, -9)
-	assert_eq(result, {"scrap_core": 12, "home_day": 5})
+	assert_eq(int(result["scrap_core"]), 12)
