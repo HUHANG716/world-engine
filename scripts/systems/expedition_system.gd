@@ -191,12 +191,31 @@ func _reach_checkpoint() -> void:
 	if RunState.expedition_phase != RunState.ExpeditionPhase.REWARD:
 		return
 	var secured := RunState.insure_current_segment()
-	_checkpoint_settler.call(secured)
+	var incoming := {
+		"food": 0,
+		"medicine": 0,
+		"survivors": 0,
+	}
+	var day_result: Dictionary = {}
+	# Production settle takes (secured, incoming); tests may inject a 1-arg spy.
+	var argc := _checkpoint_settler.get_argument_count()
+	if argc >= 2:
+		var settled = _checkpoint_settler.call(secured, incoming)
+		if typeof(settled) == TYPE_DICTIONARY:
+			day_result = settled
+	elif argc == 1:
+		_checkpoint_settler.call(secured)
+	else:
+		day_result = MetaProgress.settle_checkpoint(secured, incoming)
 	RunState.home_days_advanced += 1
 	RunState.set_expedition_phase(RunState.ExpeditionPhase.CHECKPOINT)
-	var hint := "本段保险 💠%d · 家园进入第 %d 天 · 累计保险 💠%d" % [
+	var fc: Dictionary = day_result.get("forecast", {})
+	var hint := "保险💠%d · 第%d天 · 人口%d · 🍞%d · 预测🍞%d · 累计保险💠%d" % [
 		secured,
 		MetaProgress.home_day,
+		MetaProgress.population(),
+		MetaProgress.food,
+		int(fc.get("food", MetaProgress.food)),
 		RunState.insured_scrap_core,
 	]
 	if ExpeditionLogic.is_final_room(RunState.segment_index, RunState.room_index):
