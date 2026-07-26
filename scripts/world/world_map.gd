@@ -69,32 +69,177 @@ const TOXIN_RECTS: Array[Rect2] = [
 	Rect2(-1200, 700, 240, 220),   # hazard shortcut off safe ring
 ]
 
-## Corridor bulk walls (center, size). Never cover plaza disks (~r480) or open strips.
-## Mid B–C L (y=-200 ±100) and B–D main (x=1400 ±100) stay open.
-## Gate plugs (~96px) left open at (-200,-1500), (-900,200), (1400,100) for Task 3.
-const WALL_SEGS: Array = [
-	[Vector2(0, -800), Vector2(900, 500)],
-	[Vector2(0, 400), Vector2(700, 450)],
-	# Split around mid L strip y=-200 (corridor ~200 tall)
-	[Vector2(-600, -450), Vector2(400, 200)],
-	[Vector2(-600, 50), Vector2(400, 200)],
-	[Vector2(600, -450), Vector2(400, 200)],
-	[Vector2(600, 50), Vector2(400, 200)],
-	[Vector2(-900, -900), Vector2(500, 120)],
-	[Vector2(-400, -1200), Vector2(140, 400)],
-	[Vector2(400, -2100), Vector2(120, 350)],
-	[Vector2(500, -1400), Vector2(400, 100)],
-	# C east seal — top edge ≤1040 so C–D main (y=1150 ±100) stays open
-	[Vector2(-900, 850), Vector2(160, 380)],
-	[Vector2(-1100, 500), Vector2(400, 100)],
-	[Vector2(900, 900), Vector2(200, 400)],
-	# West of B–D strip so x=1400 ±100 stays open (right edge <1300)
-	[Vector2(1025, 500), Vector2(450, 120)],
-	[Vector2(-2500, 0), Vector2(200, 800)],
-	[Vector2(2500, -400), Vector2(200, 900)],
-	[Vector2(0, -2600), Vector2(1200, 160)],
-	[Vector2(0, 2600), Vector2(1200, 160)],
+## Corridor half-width (playable) and side-wall thickness.
+const CORRIDOR_HALF_W := 130.0
+const CORRIDOR_WALL_THICK := 48.0
+const PLAZA_RADIUS := 500.0
+const _BULK_CELL := 200.0
+
+## Horizontal corridors: {y, x0, x1}. Vertical: {x, y0, y1}.
+## Keep parallel centerlines ≥ 2*(HALF_W+THICK) apart so side walls never cross.
+const CORRIDOR_H: Array = [
+	# A–B paid short (gate at -200,-1500) then into B approach
+	{"y": -1500.0, "x0": -1550.0, "x1": 1200.0},
+	# mid B–C long detour
+	{"y": -200.0, "x0": -1900.0, "x1": 1200.0},
+	# C–D main
+	{"y": 1150.0, "x0": -1700.0, "x1": 1500.0},
+	# Branch POI rows
+	{"y": -2300.0, "x0": -2400.0, "x1": -1100.0}, # A N
+	{"y": -1000.0, "x0": -2500.0, "x1": -1900.0}, # A W elite
+	{"y": -2300.0, "x0": 1000.0, "x1": 2200.0}, # B N
+	{"y": -1200.0, "x0": 1700.0, "x1": 2400.0}, # B E (clear of -1500)
+	{"y": 1900.0, "x0": -2500.0, "x1": -1000.0}, # C S
+	{"y": 500.0, "x0": -2500.0, "x1": -1900.0}, # C W elite
+	{"y": 2100.0, "x0": 900.0, "x1": 2500.0}, # D S
+	{"y": 800.0, "x0": 1900.0, "x1": 2500.0}, # D E elite (clear of 1150)
 ]
+const CORRIDOR_V: Array = [
+	{"x": -1750.0, "y0": -1600.0, "y1": 1000.0}, # A–C main
+	{"x": 1400.0, "y0": -1700.0, "y1": 1300.0}, # B–D main (+ gate)
+	{"x": 1100.0, "y0": -1900.0, "y1": -100.0}, # B → mid (alt A–B via mid)
+	{"x": -1800.0, "y0": -300.0, "y1": 1000.0}, # mid → C
+	{"x": -1700.0, "y0": -2400.0, "y1": -1400.0}, # A N spur
+	{"x": -2400.0, "y0": -1600.0, "y1": -900.0}, # A W spur
+	{"x": 2100.0, "y0": -2400.0, "y1": -1100.0}, # B E spur
+	{"x": -2400.0, "y0": 400.0, "y1": 2000.0}, # C W/S spur
+	{"x": -1100.0, "y0": 1600.0, "y1": 2000.0}, # C outpost spur
+	{"x": 2400.0, "y0": 700.0, "y1": 2200.0}, # D E spur
+	{"x": 1000.0, "y0": 1800.0, "y1": 2300.0}, # D S outpost
+	{"x": -900.0, "y0": 0.0, "y1": 400.0}, # mid gate approach
+]
+
+
+## Axis-aligned corridor network: side walls + bulk seal between routes.
+static func wall_segments() -> Array:
+	var segs: Array = []
+	var half := CORRIDOR_HALF_W
+	var thick := CORRIDOR_WALL_THICK
+	for c in CORRIDOR_H:
+		var y: float = float(c["y"])
+		var x0: float = minf(float(c["x0"]), float(c["x1"]))
+		var x1: float = maxf(float(c["x0"]), float(c["x1"]))
+		_append_h_side_wall(segs, y - half - thick * 0.5, x0, x1, thick)
+		_append_h_side_wall(segs, y + half + thick * 0.5, x0, x1, thick)
+	for c in CORRIDOR_V:
+		var x: float = float(c["x"])
+		var y0: float = minf(float(c["y0"]), float(c["y1"]))
+		var y1: float = maxf(float(c["y0"]), float(c["y1"]))
+		_append_v_side_wall(segs, x - half - thick * 0.5, y0, y1, thick)
+		_append_v_side_wall(segs, x + half + thick * 0.5, y0, y1, thick)
+	# Bulk cells: seal open field; skip any cell that touches walkable (avoid sealing corridors)
+	var cell := _BULK_CELL
+	var lo := -MAP_HALF + cell * 0.5
+	var hi := MAP_HALF - cell * 0.5
+	var gx := lo
+	while gx <= hi + 0.1:
+		var gy := lo
+		while gy <= hi + 0.1:
+			var p := Vector2(gx, gy)
+			if _bulk_cell_clear_of_walkable(p, cell):
+				segs.append([p, Vector2(cell, cell)])
+			gy += cell
+		gx += cell
+	return segs
+
+
+## Horizontal side wall split so it does not cross other corridors at junctions.
+static func _append_h_side_wall(segs: Array, y: float, x0: float, x1: float, thick: float) -> void:
+	var step := 80.0
+	var run_a := x0
+	var x := x0
+	var in_run := false
+	while x <= x1 + 0.1:
+		var ok := not _point_in_walkable(Vector2(x, y))
+		if ok and not in_run:
+			run_a = x
+			in_run = true
+		elif (not ok or x >= x1 - 0.1) and in_run:
+			var run_b := x if ok else x - step
+			run_b = clampf(run_b, run_a, x1)
+			var w := run_b - run_a
+			if w >= 40.0:
+				segs.append([Vector2((run_a + run_b) * 0.5, y), Vector2(w, thick)])
+			in_run = ok
+			if ok:
+				run_a = x
+		x += step
+	if in_run:
+		var w2 := x1 - run_a
+		if w2 >= 40.0:
+			segs.append([Vector2((run_a + x1) * 0.5, y), Vector2(w2, thick)])
+
+
+static func _append_v_side_wall(segs: Array, x: float, y0: float, y1: float, thick: float) -> void:
+	var step := 80.0
+	var run_a := y0
+	var y := y0
+	var in_run := false
+	while y <= y1 + 0.1:
+		var ok := not _point_in_walkable(Vector2(x, y))
+		if ok and not in_run:
+			run_a = y
+			in_run = true
+		elif (not ok or y >= y1 - 0.1) and in_run:
+			var run_b := y if ok else y - step
+			run_b = clampf(run_b, run_a, y1)
+			var h := run_b - run_a
+			if h >= 40.0:
+				segs.append([Vector2(x, (run_a + run_b) * 0.5), Vector2(thick, h)])
+			in_run = ok
+			if ok:
+				run_a = y
+		y += step
+	if in_run:
+		var h2 := y1 - run_a
+		if h2 >= 40.0:
+			segs.append([Vector2(x, (run_a + y1) * 0.5), Vector2(thick, h2)])
+
+
+static func _bulk_cell_clear_of_walkable(center: Vector2, cell: float) -> bool:
+	var h := cell * 0.5
+	var samples: Array[Vector2] = [
+		center,
+		center + Vector2(-h, -h),
+		center + Vector2(h, -h),
+		center + Vector2(-h, h),
+		center + Vector2(h, h),
+		center + Vector2(0, -h),
+		center + Vector2(0, h),
+		center + Vector2(-h, 0),
+		center + Vector2(h, 0),
+	]
+	for s in samples:
+		if _point_in_walkable(s):
+			return false
+	return true
+
+
+static func _point_in_walkable(p: Vector2) -> bool:
+	for z in ZONES:
+		if p.distance_to(z["center"] as Vector2) <= PLAZA_RADIUS:
+			return true
+	# machine spawn pocket
+	if p.distance_to(Vector2(-1700, -1350)) <= 160.0:
+		return true
+	var half := CORRIDOR_HALF_W
+	for c in CORRIDOR_H:
+		var y: float = float(c["y"])
+		var x0: float = minf(float(c["x0"]), float(c["x1"]))
+		var x1: float = maxf(float(c["x0"]), float(c["x1"]))
+		if p.y >= y - half and p.y <= y + half and p.x >= x0 - half and p.x <= x1 + half:
+			return true
+	for c in CORRIDOR_V:
+		var x: float = float(c["x"])
+		var y0: float = minf(float(c["y0"]), float(c["y1"]))
+		var y1: float = maxf(float(c["y0"]), float(c["y1"]))
+		if p.x >= x - half and p.x <= x + half and p.y >= y0 - half and p.y <= y1 + half:
+			return true
+	# Gate plugs must stay clear of bulk (MapPoi builds barrier)
+	for g in [Vector2(-200, -1500), Vector2(-900, 200), Vector2(1400, 100)]:
+		if p.distance_to(g) <= 120.0:
+			return true
+	return false
 
 
 func _ready() -> void:
@@ -179,17 +324,18 @@ func _add_paths() -> void:
 	var b := zone_center("b")
 	var c := zone_center("c")
 	var d := zone_center("d")
-	# Main corridor centerlines + mid L detour stub
+	# Visual strips along corridor graph (collision comes from wall_segments)
 	var pairs: Array = [
-		[Vector2(-1400, -1650), Vector2(900, -1650)],  # A–B north main
-		[Vector2(-1750, -1200), Vector2(-1750, 700)],  # A–C west main
-		[Vector2(1400, -1500), Vector2(1400, 1200)],  # B–D east main
-		[Vector2(-1600, 1150), Vector2(1400, 1150)],  # C–D south main
-		[Vector2(1100, -200), Vector2(-1800, -200)],  # mid B–C L horizontal
-		[a, b],
-		[a, c],
-		[b, d],
-		[c, d],
+		[Vector2(-1550, -1500), Vector2(1200, -1500)], # A–B short / gate run
+		[Vector2(-1750, -1600), Vector2(-1750, 1000)], # A–C
+		[Vector2(1400, -1700), Vector2(1400, 1300)], # B–D
+		[Vector2(-1700, 1150), Vector2(1500, 1150)], # C–D
+		[Vector2(-1900, -200), Vector2(1200, -200)], # mid B–C
+		[Vector2(1100, -1900), Vector2(1100, -100)], # B → mid
+		[a, Vector2(-1700, -1500)],
+		[b, Vector2(1100, -1500)],
+		[c, Vector2(-1750, 900)],
+		[d, Vector2(1400, 1150)],
 	]
 	for p in pairs:
 		paths.add_child(_make_path_strip(p[0] as Vector2, p[1] as Vector2))
@@ -216,8 +362,9 @@ func _add_walls() -> void:
 
 
 func _add_corridor_walls() -> void:
-	for i in WALL_SEGS.size():
-		var seg: Array = WALL_SEGS[i]
+	var segs: Array = wall_segments()
+	for i in segs.size():
+		var seg: Array = segs[i]
 		_make_wall("CorridorWall_%d" % i, seg[0] as Vector2, seg[1] as Vector2)
 
 

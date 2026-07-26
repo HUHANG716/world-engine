@@ -28,37 +28,66 @@ func _point_in_wall_seg(p: Vector2, center: Vector2, size: Vector2) -> bool:
 
 
 func _point_blocked_by_wall_segs(p: Vector2) -> bool:
-	for seg in WorldMap.WALL_SEGS:
+	for seg in WorldMap.wall_segments():
 		if _point_in_wall_seg(p, seg[0] as Vector2, seg[1] as Vector2):
 			return true
 	return false
 
 
-func test_wall_segs_leave_mid_bc_strip_open() -> void:
-	# Horizontal band y=-200 ±100, x from -1700 to 1100
-	var y := -200.0
-	var x := -1700.0
+func test_wall_segs_leave_main_corridor_centerlines_open() -> void:
+	# A–B short y=-1500, mid B–C, B–D, C–D, A–C
+	var samples: Array[Vector2] = []
+	var x := -1400.0
+	while x <= 1000.0:
+		samples.append(Vector2(x, -1500.0))
+		x += 80.0
+	x = -1700.0
 	while x <= 1100.0:
-		var p := Vector2(x, y)
-		assert_false(
-			_point_blocked_by_wall_segs(p),
-			"mid B–C strip blocked at %s" % p
-		)
-		x += 50.0
-
-
-func test_wall_segs_leave_bd_strip_open() -> void:
-	# Vertical band x=1400 ±100, sample y from -1500 to 1200
-	var x_samples: Array[float] = [1300.0, 1400.0, 1500.0]
+		samples.append(Vector2(x, -200.0))
+		x += 80.0
 	var y := -1500.0
 	while y <= 1200.0:
-		for x in x_samples:
-			var p := Vector2(x, y)
-			assert_false(
-				_point_blocked_by_wall_segs(p),
-				"B–D strip blocked at %s" % p
-			)
-		y += 50.0
+		samples.append(Vector2(1400.0, y))
+		y += 80.0
+	x = -1600.0
+	while x <= 1400.0:
+		samples.append(Vector2(x, 1150.0))
+		x += 80.0
+	y = -1200.0
+	while y <= 700.0:
+		samples.append(Vector2(-1750.0, y))
+		y += 80.0
+	for p in samples:
+		assert_false(_point_blocked_by_wall_segs(p), "corridor center blocked at %s" % p)
+
+
+func test_wall_segs_block_outside_corridor_shoulders() -> void:
+	# Just outside half-width — must be solid wall, not open field
+	var half: float = WorldMap.CORRIDOR_HALF_W
+	var thick: float = WorldMap.CORRIDOR_WALL_THICK
+	var shoulder: float = half + thick * 0.5
+	var samples: Array[Vector2] = [
+		Vector2(0.0, -1500.0 - shoulder),
+		Vector2(0.0, -1500.0 + shoulder),
+		Vector2(1400.0 - shoulder, 0.0),
+		Vector2(1400.0 + shoulder, 0.0),
+		Vector2(0.0, 1150.0 - shoulder),
+		Vector2(0.0, 1150.0 + shoulder),
+	]
+	for p in samples:
+		assert_true(_point_blocked_by_wall_segs(p), "expected corridor shoulder wall at %s" % p)
+
+
+func test_wall_segs_block_open_field_between_routes() -> void:
+	# Old bulk-only layout left the map ~open; diagonal/field cuts must be blocked
+	var field_pts: Array[Vector2] = [
+		Vector2(0.0, 0.0),
+		Vector2(500.0, -800.0),
+		Vector2(-500.0, 500.0),
+		Vector2(200.0, -1000.0),
+	]
+	for p in field_pts:
+		assert_true(_point_blocked_by_wall_segs(p), "open field should be sealed at %s" % p)
 
 
 func test_wall_segs_leave_plaza_centers_and_gates_free() -> void:
@@ -67,6 +96,7 @@ func test_wall_segs_leave_plaza_centers_and_gates_free() -> void:
 		WorldMap.zone_center("b"),
 		WorldMap.zone_center("c"),
 		WorldMap.zone_center("d"),
+		Vector2(-1700, -1350), # machine spawn
 		Vector2(-200, -1500),
 		Vector2(-900, 200),
 		Vector2(1400, 100),

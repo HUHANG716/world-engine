@@ -82,7 +82,7 @@ func test_world_map_has_corridor_walls_not_dividers() -> void:
 		if n.begins_with("CorridorWall_"):
 			corridors += 1
 	assert_eq(divs, 0)
-	assert_eq(corridors, WorldMap.WALL_SEGS.size())
+	assert_eq(corridors, WorldMap.wall_segments().size())
 
 
 func test_run_includes_world_map_before_machine() -> void:
