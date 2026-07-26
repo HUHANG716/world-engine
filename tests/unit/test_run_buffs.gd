@@ -3,6 +3,7 @@ extends GutTest
 
 func _make() -> Node:
 	var rb: Node = load("res://scripts/systems/run_buffs.gd").new()
+	add_child_autofree(rb)
 	return rb
 
 
