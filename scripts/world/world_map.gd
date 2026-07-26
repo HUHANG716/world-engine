@@ -172,38 +172,38 @@ const GATE_PASS_GAP := 96.0
 func _add_zone_dividers() -> void:
 	var half := MAP_HALF
 	# A|B border (x=0, north half) — gate at (0, -1200)
-	_divider_vertical(0.0, -half, 0.0, -1200.0, GATE_PASS_GAP)
+	_divider_vertical("AB", 0.0, -half, 0.0, -1200.0, GATE_PASS_GAP)
 	# A|C border (y=0, west half) — gate at (-1200, 0)
-	_divider_horizontal(0.0, -half, 0.0, -1200.0, GATE_PASS_GAP)
+	_divider_horizontal("AC", 0.0, -half, 0.0, -1200.0, GATE_PASS_GAP)
 	# B|D border (y=0, east half) — gate at (1200, 0)
-	_divider_horizontal(0.0, 0.0, half, 1200.0, GATE_PASS_GAP)
+	_divider_horizontal("BD", 0.0, 0.0, half, 1200.0, GATE_PASS_GAP)
 	# C|D stays open (south path) so map is not a hard four-box prison.
 
 
-func _divider_vertical(x: float, y0: float, y1: float, gap_y: float, gap: float) -> void:
+func _divider_vertical(tag: String, x: float, y0: float, y1: float, gap_y: float, gap: float) -> void:
 	var lo := minf(y0, y1)
 	var hi := maxf(y0, y1)
 	var g0 := gap_y - gap * 0.5
 	var g1 := gap_y + gap * 0.5
 	if g0 > lo + 4.0:
 		var h := g0 - lo
-		_make_wall("DivV_a_%.0f" % x, Vector2(x, lo + h * 0.5), Vector2(DIVIDER_THICK, h))
+		_make_wall("DivV_%s_a" % tag, Vector2(x, lo + h * 0.5), Vector2(DIVIDER_THICK, h))
 	if hi > g1 + 4.0:
 		var h2 := hi - g1
-		_make_wall("DivV_b_%.0f" % x, Vector2(x, g1 + h2 * 0.5), Vector2(DIVIDER_THICK, h2))
+		_make_wall("DivV_%s_b" % tag, Vector2(x, g1 + h2 * 0.5), Vector2(DIVIDER_THICK, h2))
 
 
-func _divider_horizontal(y: float, x0: float, x1: float, gap_x: float, gap: float) -> void:
+func _divider_horizontal(tag: String, y: float, x0: float, x1: float, gap_x: float, gap: float) -> void:
 	var lo := minf(x0, x1)
 	var hi := maxf(x0, x1)
 	var g0 := gap_x - gap * 0.5
 	var g1 := gap_x + gap * 0.5
 	if g0 > lo + 4.0:
 		var w := g0 - lo
-		_make_wall("DivH_a_%.0f" % y, Vector2(lo + w * 0.5, y), Vector2(w, DIVIDER_THICK))
+		_make_wall("DivH_%s_a" % tag, Vector2(lo + w * 0.5, y), Vector2(w, DIVIDER_THICK))
 	if hi > g1 + 4.0:
 		var w2 := hi - g1
-		_make_wall("DivH_b_%.0f" % y, Vector2(g1 + w2 * 0.5, y), Vector2(w2, DIVIDER_THICK))
+		_make_wall("DivH_%s_b" % tag, Vector2(g1 + w2 * 0.5, y), Vector2(w2, DIVIDER_THICK))
 
 
 func _add_zone_structure() -> void:
