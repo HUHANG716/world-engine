@@ -21,8 +21,29 @@ const REPAIR_POSITION := Vector2(0, -400)
 
 
 func _ready() -> void:
+	add_to_group("expedition_room")
 	if get_node_or_null("Floor") == null:
 		_build_map()
+
+
+func prepare_room(objective_id: StringName) -> void:
+	clear_room_enemies()
+	var target := get_repair_target()
+	if target:
+		target.visible = objective_id == &"repair"
+	var machine := get_tree().get_first_node_in_group("machine") as Machine
+	if machine:
+		machine.global_position = global_position
+
+
+func get_repair_target() -> RepairPoint:
+	return get_node_or_null("RepairPoint") as RepairPoint
+
+
+func clear_room_enemies() -> void:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(enemy):
+			enemy.queue_free()
 
 
 func _build_map() -> void:

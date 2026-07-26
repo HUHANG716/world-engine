@@ -36,3 +36,20 @@ func test_run_includes_world_map_before_machine() -> void:
 	var w_idx := run.get_node("WorldMap").get_index()
 	var m_idx := run.get_node("Machine").get_index()
 	assert_lt(w_idx, m_idx)
+
+
+func test_prepare_room_toggles_repair_target() -> void:
+	var room := preload("res://scenes/run/wasteland.tscn").instantiate() as Wasteland
+	add_child_autofree(room)
+	await get_tree().process_frame
+	room.prepare_room(&"purge")
+	assert_false(room.get_repair_target().visible)
+	room.prepare_room(&"repair")
+	assert_true(room.get_repair_target().visible)
+
+
+func test_room_is_registered_for_expedition_lookup() -> void:
+	var room := preload("res://scenes/run/wasteland.tscn").instantiate() as Wasteland
+	add_child_autofree(room)
+	await get_tree().process_frame
+	assert_true(room.is_in_group("expedition_room"))
