@@ -97,7 +97,7 @@ func _build_ui() -> void:
 	vbox.add_child(_chassis_box)
 
 	var sc_help := Label.new()
-	sc_help.text = "💠 Scrap Core（废料核心）= 跨局货币。每段撤离点会保险并立即结算，用来买升级与解锁。\n当前区段未保险的货物会在失败时丢失；局内金属 🔩 不会带回车间。"
+	sc_help.text = "💠 Scrap Core（废料核心）= 跨局货币。每段撤离点会保险并结算家园一天（食物与健康）。\n当前区段未保险的货物会在失败时丢失；局内金属 🔩 不会带回车间。"
 	sc_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sc_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sc_help.add_theme_font_size_override("font_size", 13)
@@ -148,7 +148,17 @@ func _build_ui() -> void:
 
 
 func _refresh() -> void:
-	_sc_label.text = "第 %d 天 · 💠 废料核心：%d" % [MetaProgress.home_day, MetaProgress.scrap_core]
+	_sc_label.text = "第 %d 天 · 人口 %d（健%d/饿%d/病%d）· 🍞%d · 💊%d · 床%d · 💠%d" % [
+		MetaProgress.home_day,
+		MetaProgress.population(),
+		MetaProgress.healthy_count,
+		MetaProgress.hungry_count,
+		MetaProgress.sick_count,
+		MetaProgress.food,
+		MetaProgress.medicine,
+		MetaProgress.housing_cap,
+		MetaProgress.scrap_core,
+	]
 	_refresh_chassis()
 
 	for def in UPGRADE_DEFS:
