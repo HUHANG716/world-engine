@@ -42,3 +42,25 @@ func test_elite_high_escalation_adds_extra_sweeper() -> void:
 	var low: Array = PoiCombatLogic.outpost_guard_jobs("b", true, 0.0)
 	var high: Array = PoiCombatLogic.outpost_guard_jobs("b", true, 0.5)
 	assert_eq(high.size(), low.size() + 1)
+
+
+func test_mine_guard_jobs_base_four() -> void:
+	var jobs: Array = PoiCombatLogic.mine_guard_jobs("a", 0.0)
+	assert_eq(jobs.size(), 4)
+	assert_eq(str(jobs[0]["kind"]), "sweeper")
+	assert_eq(str(jobs[1]["kind"]), "sweeper")
+	assert_eq(str(jobs[2]["kind"]), "spitfire")
+	assert_eq(str(jobs[3]["kind"]), "leech")
+
+
+func test_mine_guard_adds_brute_on_c_or_high_esc() -> void:
+	assert_eq(PoiCombatLogic.mine_guard_jobs("c", 0.0).size(), 5)
+	assert_eq(str(PoiCombatLogic.mine_guard_jobs("c", 0.0)[4]["kind"]), "brute")
+	assert_eq(PoiCombatLogic.mine_guard_jobs("a", 0.55).size(), 5)
+
+
+func test_mine_pressure_job_kinds() -> void:
+	var spit: Dictionary = PoiCombatLogic.mine_pressure_job(true)
+	assert_eq(str(spit["kind"]), "spitfire")
+	var sw: Dictionary = PoiCombatLogic.mine_pressure_job(false)
+	assert_eq(str(sw["kind"]), "sweeper")

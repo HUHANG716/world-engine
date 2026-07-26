@@ -36,5 +36,25 @@ static func outpost_guard_jobs(zone_id: String, elite: bool, escalation: float) 
 	return jobs
 
 
+static func mine_guard_jobs(zone_id: String, escalation: float) -> Array:
+	var zmult := zone_mult(zone_id, escalation)
+	var jobs: Array = [
+		_job("sweeper", Balance.SWEEPER_HP * 1.15 * zmult, Balance.SWEEPER_SPEED * 1.05, Balance.SWEEPER_DAMAGE * zmult, 1.0, false),
+		_job("sweeper", Balance.SWEEPER_HP * 1.15 * zmult, Balance.SWEEPER_SPEED * 1.05, Balance.SWEEPER_DAMAGE * zmult, 1.0, false),
+		_job("spitfire", Balance.SPITFIRE_HP * zmult, Balance.SPITFIRE_SPEED, Balance.SPITFIRE_DAMAGE * zmult, Balance.SPITFIRE_ATTACK_INTERVAL, false),
+		_job("leech", Balance.LEECH_HP * zmult, Balance.LEECH_SPEED, Balance.LEECH_DAMAGE, 1.0, false),
+	]
+	if zone_id in ["c", "d"] or escalation >= 0.55:
+		jobs.append(_job("brute", Balance.BRUTE_HP * 0.9 * zmult, Balance.BRUTE_SPEED, Balance.BRUTE_DAMAGE * zmult, 1.3, false))
+	return jobs
+
+
+## use_spitfire: true → spit; false → sweeper (caller rolls randf).
+static func mine_pressure_job(use_spitfire: bool) -> Dictionary:
+	if use_spitfire:
+		return _job("spitfire", Balance.SPITFIRE_HP * 0.9, Balance.SPITFIRE_SPEED, Balance.SPITFIRE_DAMAGE, Balance.SPITFIRE_ATTACK_INTERVAL, false)
+	return _job("sweeper", Balance.SWEEPER_HP, Balance.SWEEPER_SPEED * 1.05, Balance.SWEEPER_DAMAGE, 1.0, false)
+
+
 static func _job(kind: String, hp: float, spd: float, dmg: float, iv: float, legs: bool) -> Dictionary:
 	return {"kind": kind, "hp": hp, "spd": spd, "dmg": dmg, "iv": iv, "legs": legs}
