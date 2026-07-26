@@ -56,6 +56,27 @@ static func spitfire_count(zone_id: String, power: float, fraction: float = 1.0)
 			return 0
 
 
+## Charger: face-rush dash units. Sparse B+, denser C/D.
+static func charger_count(zone_id: String, power: float, fraction: float = 1.0) -> int:
+	match zone_id:
+		"a":
+			return 0
+		"b":
+			return maxi(0, int(round(0.55 * power * fraction)))
+		"c":
+			var c := int(round(0.85 * power * fraction))
+			if fraction > 0.5:
+				return maxi(1, c)
+			return maxi(0, c)
+		"d":
+			var d := int(round(1.1 * power * fraction))
+			if fraction > 0.3:
+				return maxi(1, d)
+			return maxi(0, d)
+		_:
+			return 0
+
+
 ## Brute: tanky slow units, C/D focus.
 static func brute_count(zone_id: String, power: float, fraction: float = 1.0) -> int:
 	match zone_id:

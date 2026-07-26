@@ -213,7 +213,11 @@ func _physics_process(delta: float) -> void:
 		# Start only above hysteresis threshold
 		if RunState.energy >= Balance.SPRINT_START_ENERGY and _pay_sprint_cost(delta):
 			is_sprinting = true
-	velocity = dir * Balance.move_speed(leg_count(), is_sprinting) * RunBuffs.move_mult() * MetaProgress.move_mult()
+	var toxin_move := 1.0
+	var zs := get_tree().get_first_node_in_group("zone_hazard_system") as ZoneHazardSystem
+	if zs:
+		toxin_move = float(zs.query_at(global_position).get("move_mult", 1.0))
+	velocity = dir * Balance.move_speed(leg_count(), is_sprinting) * RunBuffs.move_mult() * MetaProgress.move_mult() * toxin_move
 	move_and_slide()
 
 

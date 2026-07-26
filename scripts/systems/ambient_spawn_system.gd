@@ -8,6 +8,7 @@ const CUTTER_SCENE := preload("res://scenes/run/enemies/cutter.tscn")
 const LEECH_SCENE := preload("res://scenes/run/enemies/leech.tscn")
 const BRUTE_SCENE := preload("res://scenes/run/enemies/brute.tscn")
 const SPITFIRE_SCENE := preload("res://scenes/run/enemies/spitfire.tscn")
+const CHARGER_SCENE := preload("res://scenes/run/enemies/charger.tscn")
 
 const REFILL_INTERVAL := 3.5
 const MIN_SPAWN_DIST := 420.0
@@ -163,6 +164,12 @@ func _spawn_one(zone_id: String) -> bool:
 		spd = Balance.SPITFIRE_SPEED * 0.9
 		dmg = Balance.SPITFIRE_DAMAGE * 0.9
 		interval = Balance.SPITFIRE_ATTACK_INTERVAL
+	elif kind == 8:
+		scene = CHARGER_SCENE
+		hp = Balance.CHARGER_HP * 0.85
+		spd = Balance.CHARGER_SPEED * 0.9
+		dmg = Balance.CHARGER_DAMAGE * 0.9
+		interval = Balance.CHARGER_ATTACK_INTERVAL
 	var e: EnemyBase = scene.instantiate() as EnemyBase
 	if e == null:
 		return false
