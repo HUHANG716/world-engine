@@ -31,3 +31,9 @@ func test_force_drain_clamps_to_zero() -> void:
 	var spent: float = e.force_drain(10.0)
 	assert_almost_eq(spent, 3.0, 0.01)
 	assert_almost_eq(e.energy, 0.0, 0.01)
+
+
+func test_zone_difficulty_has_no_hazard_key() -> void:
+	for id in ["a", "b", "c", "d"]:
+		var d: Dictionary = Balance.zone_diff(id)
+		assert_false(d.has("hazard"), "zone %s should not expose dead hazard key" % id)

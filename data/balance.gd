@@ -109,7 +109,7 @@ const EXECUTOR_PHASE2_DR := 0.4       # tougher reinforce window
 const EXECUTOR_KILL_METAL := 28
 const SPECIAL_TRASH_SCALE := 0.85
 
-# Per-beacon difficulty (count power, stat mults, prepare, hazard DPS to modules)
+# Per-beacon difficulty (count power, stat mults, prepare)
 # A easy tutorial → D finale spike
 const ZONE_DIFFICULTY := {
 	"a": {
@@ -118,7 +118,6 @@ const ZONE_DIFFICULTY := {
 		"dmg": 0.65,
 		"spd": 0.8,
 		"prepare": 10.0,
-		"hazard": 0.0,
 		"label": "★☆☆☆ 简单",
 	},
 	"b": {
@@ -127,7 +126,6 @@ const ZONE_DIFFICULTY := {
 		"dmg": 1.0,
 		"spd": 1.0,
 		"prepare": 8.0,
-		"hazard": 0.0,
 		"label": "★★☆☆ 普通",
 	},
 	"c": {
@@ -136,7 +134,6 @@ const ZONE_DIFFICULTY := {
 		"dmg": 1.4,
 		"spd": 1.25,
 		"prepare": 6.0,
-		"hazard": 3.5,
 		"label": "★★★☆ 困难 · 污染",
 	},
 	"d": {
@@ -145,7 +142,6 @@ const ZONE_DIFFICULTY := {
 		"dmg": 1.65,
 		"spd": 1.2,
 		"prepare": 5.0,
-		"hazard": 1.5,
 		"label": "★★★★ 终局",
 		# Multi-pulse timing lives in WaveLogic.pulse_plan (not a single second_pulse flag).
 	},
