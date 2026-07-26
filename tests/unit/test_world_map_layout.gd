@@ -18,3 +18,61 @@ func test_centers_not_axis_square() -> void:
 
 func test_zone_center_helper() -> void:
 	assert_eq(WorldMap.zone_center("a"), WorldMap.ZONES[0]["center"])
+
+
+func _point_in_wall_seg(p: Vector2, center: Vector2, size: Vector2) -> bool:
+	var hx := size.x * 0.5
+	var hy := size.y * 0.5
+	return p.x >= center.x - hx and p.x <= center.x + hx \
+		and p.y >= center.y - hy and p.y <= center.y + hy
+
+
+func _point_blocked_by_wall_segs(p: Vector2) -> bool:
+	for seg in WorldMap.WALL_SEGS:
+		if _point_in_wall_seg(p, seg[0] as Vector2, seg[1] as Vector2):
+			return true
+	return false
+
+
+func test_wall_segs_leave_mid_bc_strip_open() -> void:
+	# Horizontal band y=-200 ±100, x from -1700 to 1100
+	var y := -200.0
+	var x := -1700.0
+	while x <= 1100.0:
+		var p := Vector2(x, y)
+		assert_false(
+			_point_blocked_by_wall_segs(p),
+			"mid B–C strip blocked at %s" % p
+		)
+		x += 50.0
+
+
+func test_wall_segs_leave_bd_strip_open() -> void:
+	# Vertical band x=1400 ±100, sample y from -1500 to 1200
+	var x_samples: Array[float] = [1300.0, 1400.0, 1500.0]
+	var y := -1500.0
+	while y <= 1200.0:
+		for x in x_samples:
+			var p := Vector2(x, y)
+			assert_false(
+				_point_blocked_by_wall_segs(p),
+				"B–D strip blocked at %s" % p
+			)
+		y += 50.0
+
+
+func test_wall_segs_leave_plaza_centers_and_gates_free() -> void:
+	var free_pts: Array[Vector2] = [
+		WorldMap.zone_center("a"),
+		WorldMap.zone_center("b"),
+		WorldMap.zone_center("c"),
+		WorldMap.zone_center("d"),
+		Vector2(-200, -1500),
+		Vector2(-900, 200),
+		Vector2(1400, 100),
+	]
+	for p in free_pts:
+		assert_false(
+			_point_blocked_by_wall_segs(p),
+			"expected free point blocked at %s" % p
+		)

@@ -70,20 +70,17 @@ const TOXIN_RECTS: Array[Rect2] = [
 	Rect2(-2000, 1800, 360, 280),
 ]
 
-
-func _ready() -> void:
-	add_to_group("world_map")
-	if get_node_or_null("Zones") == null:
-		_build_map()
-
-
 ## Corridor bulk walls (center, size). Never cover plaza disks (~r480) or open strips.
+## Mid B–C L (y=-200 ±100) and B–D main (x=1400 ±100) stay open.
 ## Gate plugs (~96px) left open at (-200,-1500), (-900,200), (1400,100) for Task 3.
 const WALL_SEGS: Array = [
 	[Vector2(0, -800), Vector2(900, 500)],
 	[Vector2(0, 400), Vector2(700, 450)],
-	[Vector2(-600, -200), Vector2(400, 280)],
-	[Vector2(600, -200), Vector2(400, 280)],
+	# Split around mid L strip y=-200 (corridor ~200 tall)
+	[Vector2(-600, -450), Vector2(400, 200)],
+	[Vector2(-600, 50), Vector2(400, 200)],
+	[Vector2(600, -450), Vector2(400, 200)],
+	[Vector2(600, 50), Vector2(400, 200)],
 	[Vector2(-900, -900), Vector2(500, 120)],
 	[Vector2(-400, -1200), Vector2(140, 400)],
 	[Vector2(400, -2100), Vector2(120, 350)],
@@ -91,12 +88,19 @@ const WALL_SEGS: Array = [
 	[Vector2(-900, 900), Vector2(160, 500)],
 	[Vector2(-1100, 500), Vector2(400, 100)],
 	[Vector2(900, 900), Vector2(200, 400)],
-	[Vector2(1200, 500), Vector2(500, 120)],
+	# West of B–D strip so x=1400 ±100 stays open (right edge <1300)
+	[Vector2(1025, 500), Vector2(450, 120)],
 	[Vector2(-2500, 0), Vector2(200, 800)],
 	[Vector2(2500, -400), Vector2(200, 900)],
 	[Vector2(0, -2600), Vector2(1200, 160)],
 	[Vector2(0, 2600), Vector2(1200, 160)],
 ]
+
+
+func _ready() -> void:
+	add_to_group("world_map")
+	if get_node_or_null("Zones") == null:
+		_build_map()
 
 func _build_map() -> void:
 	_add_zones()
