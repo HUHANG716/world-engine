@@ -76,6 +76,8 @@ func place_module(cell: Vector2i, id: StringName, free: bool = false) -> bool:
 func dismantle(cell: Vector2i) -> bool:
 	if not RunState.can_build():
 		return false
+	if RunState.base_module_ids.has(cell):
+		return false
 	var id := grid.remove(cell)
 	if id == &"":
 		return false
@@ -83,6 +85,7 @@ func dismantle(cell: Vector2i) -> bool:
 	var view: ModuleView = modules[cell]
 	modules.erase(cell)
 	view.queue_free()
+	RunState.temporary_cells.erase(cell)
 	RunState.add_metal(int(def.metal_cost * RunBuffs.dismantle_refund()))
 	if def.energy_cap_bonus != 0.0:
 		RunState.energy_cap = maxf(Balance.START_ENERGY_CAP, RunState.energy_cap - def.energy_cap_bonus)
