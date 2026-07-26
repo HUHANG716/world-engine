@@ -5,6 +5,7 @@ var machine: Machine
 
 func before_each() -> void:
 	RunState.reset()
+	MetaProgress.base_chassis = ChassisLogic.default_chassis()
 	RunState.set_expedition_phase(RunState.ExpeditionPhase.PREPARE)
 	machine = preload("res://scenes/run/machine.tscn").instantiate()
 	add_child_autofree(machine)
