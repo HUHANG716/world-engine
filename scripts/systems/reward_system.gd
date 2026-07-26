@@ -1,12 +1,16 @@
 class_name RewardSystem
 extends Node
 
+signal offer_finished
+
 var _showing: bool = false
+var _manual_offer: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("reward_system")
+	call_deferred("_connect_panel")
 
 
 ## Generic unique sample of up to 3 ids (utility / tests). Buff offers use BuffOfferLogic.
@@ -31,6 +35,24 @@ static func pick_three(pool: Array[StringName], rng_seed: int = -1) -> Array[Str
 	return out
 
 
+func _connect_panel() -> void:
+	var panel := _reward_panel()
+	if panel and not panel.choice_made.is_connected(_on_panel_choice):
+		panel.choice_made.connect(_on_panel_choice)
+
+
+func offer_protocol() -> bool:
+	if _showing:
+		return false
+	_open_pick(true)
+	return true
+
+
+func _on_panel_choice(id: StringName) -> void:
+	if _showing:
+		choose(id)
+
+
 func _process(_delta: float) -> void:
 	if RunState.run_over:
 		return
@@ -39,21 +61,22 @@ func _process(_delta: float) -> void:
 	var beacon_sys := _beacon_system()
 	if beacon_sys == null or not beacon_sys.pending_reward:
 		return
-	_open_pick()
+	_open_pick(false)
 
 
-func _open_pick() -> void:
+func _open_pick(manual: bool = false) -> void:
 	_showing = true
+	_manual_offer = manual
 	get_tree().paused = true
 	var entries := RunBuffs.load_pool_entries()
 	var ids := BuffOfferLogic.pick_three(entries)
 	var defs: Array[BuffDef] = []
 	for id in ids:
-		var d := RunBuffs.get_def(id)
-		if d:
-			defs.append(d)
+		var def := RunBuffs.get_def(id)
+		if def:
+			defs.append(def)
 	var panel := _reward_panel()
-	if panel and panel.has_method("show_buff_choices"):
+	if panel:
 		panel.show_buff_choices(defs)
 
 
@@ -61,6 +84,8 @@ func choose(id: StringName) -> void:
 	if not _showing:
 		return
 	_showing = false
+	var was_manual := _manual_offer
+	_manual_offer = false
 	var def := RunBuffs.get_def(id)
 	if def:
 		RunBuffs.apply_buff_def(def)
@@ -71,10 +96,11 @@ func choose(id: StringName) -> void:
 	var panel := _reward_panel()
 	if panel and panel.has_method("hide_panel"):
 		panel.hide_panel()
-	elif panel:
-		panel.visible = false
 	get_tree().paused = false
-	_finish_reward()
+	if was_manual:
+		offer_finished.emit()
+	else:
+		_finish_reward()
 
 
 func _finish_reward() -> void:
