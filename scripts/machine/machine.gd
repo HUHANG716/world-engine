@@ -35,6 +35,8 @@ func _spawn_starting() -> void:
 func place_module(cell: Vector2i, id: StringName, free: bool = false) -> bool:
 	if not defs.has(id):
 		return false
+	if not free and not RunState.can_build():
+		return false
 	var def: ModuleDef = defs[id]
 	var is_first := grid.all_cells().is_empty()
 	if not grid.can_place(cell, is_first):
@@ -60,6 +62,8 @@ func place_module(cell: Vector2i, id: StringName, free: bool = false) -> bool:
 
 
 func dismantle(cell: Vector2i) -> bool:
+	if not RunState.can_build():
+		return false
 	var id := grid.remove(cell)
 	if id == &"":
 		return false
@@ -73,6 +77,29 @@ func dismantle(cell: Vector2i) -> bool:
 		RunState.energy = minf(RunState.energy, RunState.energy_cap)
 		RunState.energy_changed.emit(RunState.energy, RunState.energy_cap)
 	module_removed.emit(cell)
+	return true
+
+
+func repair_module(cell: Vector2i) -> bool:
+	if not RunState.can_build() or not modules.has(cell):
+		return false
+	var view: ModuleView = modules[cell]
+	var max_hp := RunState.core_hp_max if view.def.is_core else view.def.max_hp
+	var current_hp := RunState.core_hp if view.def.is_core else view.hp
+	var missing := maxf(0.0, max_hp - current_hp)
+	if missing <= 0.01 or max_hp <= 0.0:
+		return false
+	var metal_value := 40 if view.def.is_core else maxi(1, view.def.metal_cost)
+	var cost := maxi(1, ceili((missing / max_hp) * float(metal_value) * 0.5))
+	if not RunState.spend_metal(cost):
+		return false
+	if view.def.is_core:
+		RunState.core_hp = RunState.core_hp_max
+		RunState.core_hp_changed.emit(RunState.core_hp, RunState.core_hp_max)
+		view.hp = RunState.core_hp
+	else:
+		view.hp = view.def.max_hp
+	view.refresh_damage_visual()
 	return true
 
 

@@ -30,7 +30,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_handle_free_place_input(event)
 		return
 	if event.is_action_pressed("toggle_build"):
-		_set_build_mode(not RunState.build_mode)
+		if RunState.can_build():
+			_set_build_mode(not RunState.build_mode)
 		get_viewport().set_input_as_handled()
 		return
 	if _is_cancel(event) and RunState.build_mode:
@@ -46,7 +47,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var cell := _mouse_to_cell(machine)
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			machine.place_module(cell, panel.selected_id)
+			if machine.modules.has(cell):
+				machine.repair_module(cell)
+			else:
+				machine.place_module(cell, panel.selected_id)
 			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			machine.dismantle(cell)
@@ -84,8 +88,13 @@ func _process(_delta: float) -> void:
 	_update_ghost(machine2, panel.selected_id, false)
 
 
+func force_close() -> void:
+	if RunState.build_mode:
+		_set_build_mode(false)
+
+
 func _set_build_mode(active: bool) -> void:
-	if is_free_placing() and active:
+	if active and (is_free_placing() or not RunState.can_build()):
 		return
 	RunState.set_build_mode(active)
 	get_tree().paused = active
@@ -182,4 +191,4 @@ func _clear_free_place_hint() -> void:
 	if panel:
 		var hint := panel.get_node_or_null("Panel/Margin/VBox/Hint") as Label
 		if hint:
-			hint.text = "左键放置 · 右键拆除"
+			hint.text = "左键放置/修理 · 右键拆除 · 仅安全整备可用"

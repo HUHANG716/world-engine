@@ -5,6 +5,7 @@ var machine: Machine
 
 func before_each() -> void:
 	RunState.reset()
+	RunState.set_expedition_phase(RunState.ExpeditionPhase.PREPARE)
 	machine = preload("res://scenes/run/machine.tscn").instantiate()
 	add_child_autofree(machine)
 	await get_tree().process_frame
@@ -64,3 +65,29 @@ func test_get_world_position_of_cell() -> void:
 	var pos: Vector2 = machine.get_world_position_of_cell(Vector2i(1, 0))
 	var expected: Vector2 = machine.global_position + Vector2(1, 0) * Balance.CELL_SIZE + Vector2(Balance.CELL_SIZE, Balance.CELL_SIZE) * 0.5
 	assert_eq(pos, expected)
+
+
+func test_paid_mutations_blocked_during_combat() -> void:
+	RunState.set_expedition_phase(RunState.ExpeditionPhase.COMBAT)
+	assert_false(machine.place_module(Vector2i(0, 1), &"solar", false))
+	assert_false(machine.dismantle(Vector2i(1, 0)))
+
+
+func test_safe_prepare_repairs_damaged_module_with_metal() -> void:
+	RunState.set_expedition_phase(RunState.ExpeditionPhase.PREPARE)
+	assert_true(machine.place_module(Vector2i(0, 1), &"solar", true))
+	var view: ModuleView = machine.modules[Vector2i(0, 1)]
+	view.hp = view.def.max_hp * 0.5
+	var before := RunState.metal
+	assert_true(machine.repair_module(Vector2i(0, 1)))
+	assert_eq(view.hp, view.def.max_hp)
+	assert_lt(RunState.metal, before)
+
+
+func test_repair_rejects_full_health_and_combat() -> void:
+	RunState.set_expedition_phase(RunState.ExpeditionPhase.PREPARE)
+	assert_true(machine.place_module(Vector2i(0, 1), &"solar", true))
+	assert_false(machine.repair_module(Vector2i(0, 1)))
+	machine.modules[Vector2i(0, 1)].hp *= 0.5
+	RunState.set_expedition_phase(RunState.ExpeditionPhase.COMBAT)
+	assert_false(machine.repair_module(Vector2i(0, 1)))
