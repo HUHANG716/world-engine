@@ -11,6 +11,27 @@ const LEECH := preload("res://scenes/run/enemies/leech.tscn")
 const SILENCER_SCENE := preload("res://scenes/run/enemies/silencer.tscn")
 const CALLER_SCENE := preload("res://scenes/run/enemies/caller.tscn")
 
+
+func _scene_for_kind(kind: String) -> PackedScene:
+	match kind:
+		"sweeper":
+			return SWEEPER
+		"cutter":
+			return CUTTER
+		"spitfire":
+			return SPIT
+		"brute":
+			return BRUTE
+		"leech":
+			return LEECH
+		"silencer":
+			return SILENCER_SCENE
+		"caller":
+			return CALLER_SCENE
+		_:
+			return SWEEPER
+
+
 @export var poi_type: String = "rich_mine"
 @export var zone_id: String = "a"
 @export var gate_cost: int = 28
@@ -258,63 +279,17 @@ func _tick_outpost_active(_delta: float) -> void:
 		_claim_outpost()
 
 
-func _zone_mult() -> float:
-	var zmult := 1.0
-	match zone_id:
-		"b":
-			zmult = 1.15
-		"c":
-			zmult = 1.35
-		"d":
-			zmult = 1.55
-	# Active beacon repair escalates event fights.
-	zmult *= 1.0 + AmbientSpawnLogic.escalation(RunState.repair) * 0.45
-	return zmult
-
-
 func _spawn_outpost_guards(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
-	var zmult := _zone_mult()
+	var esc := AmbientSpawnLogic.escalation(RunState.repair)
 	var elite := poi_type == "elite_cache"
-	var jobs: Array = []
-	# Zone A non-elite outpost: light pack without special (tutorial safety).
-	if zone_id == "a" and not elite:
-		jobs.append({"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.15 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false})
-		jobs.append({"scene": SPIT, "hp": Balance.SPITFIRE_HP * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false})
-		for i in jobs.size():
-			_spawn_guard(parent, machine, jobs[i], i, jobs.size())
-		return
-	# Lead elite by zone: silencer on b outposts; caller on c/d and all elite_cache.
-	if zone_id in ["c", "d"] or elite:
-		jobs.append({
-			"scene": CALLER_SCENE,
-			"hp": Balance.CALLER_HP * 1.1 * zmult,
-			"spd": Balance.CALLER_SPEED,
-			"dmg": Balance.CALLER_DAMAGE * zmult,
-			"iv": Balance.CALLER_ATTACK_INTERVAL,
-			"legs": false,
-		})
-	else:
-		# Zone b (and any other non-c/d non-elite outpost): silencer teach pack.
-		jobs.append({
-			"scene": SILENCER_SCENE,
-			"hp": Balance.SILENCER_HP * zmult,
-			"spd": Balance.SILENCER_SPEED,
-			"dmg": Balance.SILENCER_DAMAGE * zmult,
-			"iv": Balance.SILENCER_ATTACK_INTERVAL,
-			"legs": false,
-		})
-	# 2–4 guards (not 8+ trash)
-	jobs.append({"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.15 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false})
-	jobs.append({"scene": SPIT, "hp": Balance.SPITFIRE_HP * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false})
-	if elite or zone_id in ["c", "d"]:
-		jobs.append({"scene": CUTTER, "hp": Balance.CUTTER_HP * zmult, "spd": Balance.CUTTER_SPEED, "dmg": Balance.CUTTER_DAMAGE * zmult, "iv": Balance.CUTTER_ATTACK_INTERVAL, "legs": true})
-	if elite and AmbientSpawnLogic.escalation(RunState.repair) >= 0.5:
-		jobs.append({"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.2 * zmult, "spd": Balance.SWEEPER_SPEED, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false})
+	var jobs: Array = PoiCombatLogic.outpost_guard_jobs(zone_id, elite, esc)
 	for i in jobs.size():
-		_spawn_guard(parent, machine, jobs[i], i, jobs.size())
+		var job: Dictionary = jobs[i].duplicate()
+		job["scene"] = _scene_for_kind(str(job["kind"]))
+		_spawn_guard(parent, machine, job, i, jobs.size())
 
 
 func _tick_mine_active(machine: Machine, dist: float, delta: float) -> void:
@@ -335,17 +310,12 @@ func _spawn_mine_guards(machine: Machine) -> void:
 	var parent := get_tree().current_scene
 	if parent == null:
 		return
-	var zmult := _zone_mult()
-	var jobs: Array = [
-		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.15 * zmult, "spd": Balance.SWEEPER_SPEED * 1.05, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
-		{"scene": SWEEPER, "hp": Balance.SWEEPER_HP * 1.15 * zmult, "spd": Balance.SWEEPER_SPEED * 1.05, "dmg": Balance.SWEEPER_DAMAGE * zmult, "iv": 1.0, "legs": false},
-		{"scene": SPIT, "hp": Balance.SPITFIRE_HP * zmult, "spd": Balance.SPITFIRE_SPEED, "dmg": Balance.SPITFIRE_DAMAGE * zmult, "iv": Balance.SPITFIRE_ATTACK_INTERVAL, "legs": false},
-		{"scene": LEECH, "hp": Balance.LEECH_HP * zmult, "spd": Balance.LEECH_SPEED, "dmg": Balance.LEECH_DAMAGE, "iv": 1.0, "legs": false},
-	]
-	if zone_id in ["c", "d"] or AmbientSpawnLogic.escalation(RunState.repair) >= 0.55:
-		jobs.append({"scene": BRUTE, "hp": Balance.BRUTE_HP * 0.9 * zmult, "spd": Balance.BRUTE_SPEED, "dmg": Balance.BRUTE_DAMAGE * zmult, "iv": 1.3, "legs": false})
+	var esc := AmbientSpawnLogic.escalation(RunState.repair)
+	var jobs: Array = PoiCombatLogic.mine_guard_jobs(zone_id, esc)
 	for i in jobs.size():
-		_spawn_guard(parent, machine, jobs[i], i, jobs.size())
+		var job: Dictionary = jobs[i].duplicate()
+		job["scene"] = _scene_for_kind(str(job["kind"]))
+		_spawn_guard(parent, machine, job, i, jobs.size())
 
 
 ## Spawn around the POI but never closer than ~300px to the player.
@@ -397,15 +367,8 @@ func _spawn_mine_pressure(machine: Machine) -> void:
 			n += 1
 	if n >= 3:
 		return
-	var scene: PackedScene = SPIT if randf() < 0.45 else SWEEPER
-	var job := {
-		"scene": scene,
-		"hp": Balance.SWEEPER_HP if scene != SPIT else Balance.SPITFIRE_HP * 0.9,
-		"spd": Balance.SWEEPER_SPEED * 1.05 if scene != SPIT else Balance.SPITFIRE_SPEED,
-		"dmg": Balance.SWEEPER_DAMAGE if scene != SPIT else Balance.SPITFIRE_DAMAGE,
-		"iv": 1.0 if scene != SPIT else Balance.SPITFIRE_ATTACK_INTERVAL,
-		"legs": false,
-	}
+	var job: Dictionary = PoiCombatLogic.mine_pressure_job(randf() < 0.45)
+	job["scene"] = _scene_for_kind(str(job["kind"]))
 	_spawn_guard(parent, machine, job, randi() % 5, 5)
 
 
