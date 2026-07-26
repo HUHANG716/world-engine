@@ -19,6 +19,7 @@ var clinic_level: int = 1
 var jobs_food: int = 1
 var jobs_eng: int = 0
 var jobs_med: int = 0
+var specialists: Dictionary = {}
 var unlocked: Dictionary = {}  # id -> true
 var upgrade_levels: Dictionary = {}  # id -> int
 var base_chassis: Array = []
@@ -40,6 +41,7 @@ const UNLOCK_COSTS := {
 func _ready() -> void:
 	load_save()
 	ensure_base_chassis()
+	ensure_specialists()
 	_sync_facilities()
 
 func load_save() -> void:
@@ -78,6 +80,8 @@ func load_save() -> void:
 	# Missing key → normalize default (first migration)
 	base_chassis = ChassisLogic.normalize(data.get("base_chassis", []))
 	ensure_base_chassis()
+	specialists = SpecialistLogic.normalize(data.get("specialists", {}))
+	ensure_specialists()
 	_sync_facilities()
 
 func save() -> void:
@@ -98,6 +102,7 @@ func save() -> void:
 		"jobs_food": jobs_food,
 		"jobs_eng": jobs_eng,
 		"jobs_med": jobs_med,
+		"specialists": specialists,
 		"unlocked": unlocked.keys(),
 		"upgrade_levels": upgrade_levels,
 		"base_chassis": base_chassis,
@@ -109,6 +114,10 @@ func save() -> void:
 
 func ensure_base_chassis() -> void:
 	base_chassis = ChassisLogic.normalize(base_chassis)
+
+
+func ensure_specialists() -> void:
+	specialists = SpecialistLogic.normalize(specialists)
 
 
 func try_repair_base_module(cell_x: int, cell_y: int) -> bool:
@@ -250,7 +259,10 @@ func try_craft_base_module(id: StringName) -> bool:
 		return false
 	if not FacilityLogic.CRAFT_IDS.has(id) or id == &"core":
 		return false
-	var cost := FacilityLogic.craft_cost_for_id(id, workshop_level)
+	if not ModuleCatalog.is_buildable(id):
+		return false
+	ensure_specialists()
+	var cost := FacilityLogic.craft_cost_for_id(id, workshop_level, specialists)
 	if scrap_core < cost:
 		return false
 	ensure_base_chassis()
@@ -265,11 +277,12 @@ func try_craft_base_module(id: StringName) -> bool:
 
 func settle_checkpoint(insured_amount: int, incoming: Dictionary = {}) -> Dictionary:
 	scrap_core += maxi(0, insured_amount)
+	ensure_specialists()
 	_sync_facilities()
 	var snap := home_state_dict()
 	var inputs := FacilityLogic.day_inputs(
 		dorm_level, greenhouse_level, workshop_level, clinic_level,
-		jobs_food, jobs_eng, jobs_med, healthy_count
+		jobs_food, jobs_eng, jobs_med, healthy_count, specialists
 	)
 	snap["food_prod"] = int(inputs["food_prod"])
 	snap["housing_cap"] = int(inputs["housing_cap"])

@@ -9,7 +9,8 @@ func test_housing_and_food_tables() -> void:
 
 
 func test_day_inputs_adds_food_jobs() -> void:
-	var d := FacilityLogic.day_inputs(1, 1, 1, 1, 2, 0, 0, 4)
+	var none := {"agronomist": false, "foreman": false, "medic": false}
+	var d := FacilityLogic.day_inputs(1, 1, 1, 1, 2, 0, 0, 4, none)
 	assert_eq(int(d["food_prod"]), 5)
 	assert_eq(int(d["housing_cap"]), 6)
 	assert_eq(int(d["clinic_power"]), 1)
@@ -22,8 +23,9 @@ func test_clamp_jobs_respects_healthy_and_caps() -> void:
 
 
 func test_craft_cost_applies_discount() -> void:
-	var base := FacilityLogic.craft_cost(20, 1)
-	var disc := FacilityLogic.craft_cost(20, 3)
+	var none := {"agronomist": false, "foreman": false, "medic": false}
+	var base := FacilityLogic.craft_cost(20, 1, none)
+	var disc := FacilityLogic.craft_cost(20, 3, none)
 	assert_eq(base, 10)
 	assert_lt(disc, base)
 

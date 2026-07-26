@@ -3,7 +3,9 @@ extends RefCounted
 
 const ROOMS_PER_SEGMENT: Array[int] = [2, 3, 1]
 const OBJECTIVES: Array[StringName] = [&"purge", &"repair", &"survive"]
-const REWARDS: Array[StringName] = [&"metal", &"protocol", &"scrap_core"]
+const REWARDS: Array[StringName] = [
+	&"metal", &"protocol", &"scrap_core", &"food", &"medicine", &"survivors",
+]
 const PROFILE_BY_SEGMENT: Array = [
 	[&"a", &"b"],
 	[&"b", &"c"],
@@ -24,7 +26,10 @@ const THREAT_LABELS := {
 const REWARD_LABELS := {
 	&"metal": "局内金属",
 	&"protocol": "局内协议",
-	&"scrap_core": "家园物资",
+	&"scrap_core": "家园补给",
+	&"food": "家园补给",
+	&"medicine": "家园补给",
+	&"survivors": "家园补给",
 }
 
 
@@ -42,7 +47,9 @@ static func is_final_room(segment_index: int, room_index: int) -> bool:
 	return segment_index == ROOMS_PER_SEGMENT.size() - 1 and is_segment_end(segment_index, room_index)
 
 
-static func route_options(segment_index: int, room_index: int, run_seed: int) -> Array[Dictionary]:
+static func route_options(segment_index: int, room_index: int, run_seed: int, rescue_run: bool = false) -> Array[Dictionary]:
+	if rescue_run:
+		return [_make_encounter(0, 0, 0, &"purge", &"a", &"survivors", run_seed)]
 	if is_final_room(segment_index, room_index):
 		return [_make_encounter(segment_index, room_index, 0, &"purge", &"d", &"scrap_core", run_seed)]
 	var profiles: Array = PROFILE_BY_SEGMENT[clampi(segment_index, 0, PROFILE_BY_SEGMENT.size() - 1)]
@@ -72,6 +79,13 @@ static func reward_for(encounter: Dictionary) -> Dictionary:
 	var segment := int(encounter["segment_index"])
 	var room := int(encounter["room_index"])
 	var salt := posmod(int(encounter["run_seed"]) + segment * 11 + room * 5, 3)
+	if bool(encounter.get("rescue", false)):
+		return {
+			"kind": &"survivors",
+			"amount": 3,
+			"bonus_food": 3,
+			"label": "幸存者 +3 · 食物 +3",
+		}
 	match kind:
 		&"metal":
 			var metal := 20 + segment * 8 + room * 4 + salt * 3
@@ -79,8 +93,23 @@ static func reward_for(encounter: Dictionary) -> Dictionary:
 		&"scrap_core":
 			var scrap := 2 + segment + salt
 			return {"kind": kind, "amount": scrap, "label": "废料核心 ×%d" % scrap}
+		&"food":
+			var food := 2 + segment + salt
+			return {"kind": kind, "amount": food, "label": "食物 +%d" % food}
+		&"medicine":
+			var med := 1 + salt
+			return {"kind": kind, "amount": med, "label": "药品 +%d" % med}
+		&"survivors":
+			var n := 1 + (1 if segment >= 1 and salt == 2 else 0)
+			return {"kind": kind, "amount": n, "label": "幸存者 +%d" % n}
 		_:
 			return {"kind": &"protocol", "amount": 0, "label": "三选一局内协议"}
+
+
+static func rescue_encounter(run_seed: int = 9001) -> Dictionary:
+	var enc := _make_encounter(0, 0, 0, &"purge", &"a", &"survivors", run_seed)
+	enc["rescue"] = true
+	return enc
 
 
 static func _make_encounter(

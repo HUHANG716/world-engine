@@ -89,13 +89,15 @@ static func day_inputs(
 	jobs_food: int,
 	_jobs_eng: int,
 	_jobs_med: int,
-	_healthy: int
+	_healthy: int,
+	specialists: Dictionary = {}
 ) -> Dictionary:
 	var jf := maxi(0, jobs_food)
+	var specs := SpecialistLogic.normalize(specialists)
 	return {
-		"food_prod": greenhouse_base_food(greenhouse_level) + jf,
+		"food_prod": greenhouse_base_food(greenhouse_level) + jf + SpecialistLogic.food_bonus(specs),
 		"housing_cap": housing_cap(dorm_level),
-		"clinic_power": clinic_power(clinic_level),
+		"clinic_power": clinic_power(clinic_level) + SpecialistLogic.clinic_bonus(specs),
 	}
 
 
@@ -131,13 +133,14 @@ static func metal_cost_of(id: StringName) -> int:
 	return int(METAL_FALLBACK.get(id, 20))
 
 
-static func craft_cost(module_metal_cost: int, workshop_level: int) -> int:
+static func craft_cost(module_metal_cost: int, workshop_level: int, specialists: Dictionary = {}) -> int:
 	var disc := workshop_discount(workshop_level)
-	return maxi(1, ceili(float(maxi(1, module_metal_cost)) * 0.5 * (1.0 - disc)))
+	var mult := SpecialistLogic.craft_mult(SpecialistLogic.normalize(specialists))
+	return maxi(1, ceili(float(maxi(1, module_metal_cost)) * 0.5 * (1.0 - disc) * mult))
 
 
-static func craft_cost_for_id(id: StringName, workshop_level: int) -> int:
-	return craft_cost(metal_cost_of(id), workshop_level)
+static func craft_cost_for_id(id: StringName, workshop_level: int, specialists: Dictionary = {}) -> int:
+	return craft_cost(metal_cost_of(id), workshop_level, specialists)
 
 
 static func _occupied_cells(chassis: Array) -> Dictionary:

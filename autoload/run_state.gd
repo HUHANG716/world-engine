@@ -32,7 +32,14 @@ var current_encounter: Dictionary = {}
 var uninsured_scrap_core: int = 0
 var insured_scrap_core: int = 0
 var lost_scrap_core: int = 0
+var uninsured_food: int = 0
+var uninsured_medicine: int = 0
+var uninsured_survivors: int = 0
+var lost_food: int = 0
+var lost_medicine: int = 0
+var lost_survivors: int = 0
 var home_days_advanced: int = 0
+var rescue_run: bool = false
 var base_module_ids: Dictionary = {}
 var base_destroyed: Dictionary = {}
 var temporary_cells: Dictionary = {}
@@ -65,7 +72,14 @@ func reset() -> void:
 	uninsured_scrap_core = 0
 	insured_scrap_core = 0
 	lost_scrap_core = 0
+	uninsured_food = 0
+	uninsured_medicine = 0
+	uninsured_survivors = 0
+	lost_food = 0
+	lost_medicine = 0
+	lost_survivors = 0
 	home_days_advanced = 0
+	rescue_run = false
 	clear_chassis_tracking()
 	metal_changed.emit(metal)
 	energy_changed.emit(energy, energy_cap)
@@ -110,10 +124,11 @@ func set_build_mode(active: bool) -> void:
 	build_mode_changed.emit(active)
 
 
-func begin_expedition(seed: int) -> void:
+func begin_expedition(seed: int, is_rescue: bool = false) -> void:
 	run_seed = seed
 	segment_index = 0
 	room_index = 0
+	rescue_run = is_rescue
 	current_encounter.clear()
 	set_expedition_phase(ExpeditionPhase.ROUTE)
 
@@ -131,6 +146,18 @@ func add_uninsured_scrap(amount: int) -> void:
 	uninsured_scrap_core += maxi(0, amount)
 
 
+func add_uninsured_food(amount: int) -> void:
+	uninsured_food += maxi(0, amount)
+
+
+func add_uninsured_medicine(amount: int) -> void:
+	uninsured_medicine += maxi(0, amount)
+
+
+func add_uninsured_survivors(amount: int) -> void:
+	uninsured_survivors += maxi(0, amount)
+
+
 func insure_current_segment() -> int:
 	var secured := uninsured_scrap_core
 	uninsured_scrap_core = 0
@@ -138,9 +165,27 @@ func insure_current_segment() -> int:
 	return secured
 
 
+func insure_home_supplies() -> Dictionary:
+	var out := {
+		"food": uninsured_food,
+		"medicine": uninsured_medicine,
+		"survivors": uninsured_survivors,
+	}
+	uninsured_food = 0
+	uninsured_medicine = 0
+	uninsured_survivors = 0
+	return out
+
+
 func discard_uninsured_scrap() -> int:
 	lost_scrap_core = uninsured_scrap_core
 	uninsured_scrap_core = 0
+	lost_food = uninsured_food
+	lost_medicine = uninsured_medicine
+	lost_survivors = uninsured_survivors
+	uninsured_food = 0
+	uninsured_medicine = 0
+	uninsured_survivors = 0
 	return lost_scrap_core
 
 
@@ -151,6 +196,7 @@ func finish_expedition(next_outcome: int) -> void:
 		discard_uninsured_scrap()
 	outcome = next_outcome
 	run_over = true
+	rescue_run = false
 	MetaProgress.ensure_base_chassis()
 	MetaProgress.base_chassis = ChassisLogic.sync_from_run(
 		MetaProgress.base_chassis,

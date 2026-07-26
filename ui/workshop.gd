@@ -26,6 +26,9 @@ var _facility_box: VBoxContainer
 var _jobs_box: VBoxContainer
 var _chassis_box: VBoxContainer
 var _craft_box: VBoxContainer
+var _specialist_box: VBoxContainer
+var _start_btn: Button
+var _rescue_btn: Button
 var _upgrade_buttons: Dictionary = {}  # id -> Button
 var _unlock_buttons: Dictionary = {}  # id -> Button
 
@@ -61,13 +64,21 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
-	var start_btn := Button.new()
-	start_btn.text = "开始远征"
-	start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	start_btn.custom_minimum_size = Vector2(0, 52)
-	start_btn.add_theme_font_size_override("font_size", 22)
-	start_btn.pressed.connect(_on_start)
-	root.add_child(start_btn)
+	_start_btn = Button.new()
+	_start_btn.text = "开始远征"
+	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_start_btn.custom_minimum_size = Vector2(0, 52)
+	_start_btn.add_theme_font_size_override("font_size", 22)
+	_start_btn.pressed.connect(_on_start)
+	root.add_child(_start_btn)
+
+	_rescue_btn = Button.new()
+	_rescue_btn.text = "紧急救援远征"
+	_rescue_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rescue_btn.custom_minimum_size = Vector2(0, 44)
+	_rescue_btn.add_theme_font_size_override("font_size", 18)
+	_rescue_btn.pressed.connect(_on_rescue)
+	root.add_child(_rescue_btn)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -89,6 +100,15 @@ func _build_ui() -> void:
 	_sc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sc_label.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(_sc_label)
+
+	var sp_header := Label.new()
+	sp_header.text = "专家"
+	sp_header.add_theme_font_size_override("font_size", 18)
+	vbox.add_child(sp_header)
+	_specialist_box = VBoxContainer.new()
+	_specialist_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_specialist_box.add_theme_constant_override("separation", 4)
+	vbox.add_child(_specialist_box)
 
 	var fac_header := Label.new()
 	fac_header.text = "设施"
@@ -197,6 +217,9 @@ func _refresh() -> void:
 		int(inputs["food_prod"]),
 		MetaProgress.scrap_core,
 	]
+	_rescue_btn.visible = MetaProgress.population() == 0
+	_start_btn.visible = MetaProgress.population() > 0
+	_refresh_specialists()
 	_refresh_facilities()
 	_refresh_jobs()
 	_refresh_chassis()
@@ -228,6 +251,20 @@ func _refresh() -> void:
 		else:
 			btn.text = "%s  (%d SC)" % [label, cost]
 			btn.disabled = MetaProgress.scrap_core < cost
+
+
+func _refresh_specialists() -> void:
+	if _specialist_box == null:
+		return
+	for c in _specialist_box.get_children():
+		c.queue_free()
+	MetaProgress.ensure_specialists()
+	for id in SpecialistLogic.IDS:
+		var lab := Label.new()
+		var alive := SpecialistLogic.is_alive(MetaProgress.specialists, id)
+		var name_s := str(SpecialistLogic.DISPLAY.get(id, str(id)))
+		lab.text = "%s · %s" % [name_s, "在岗" if alive else "已故"]
+		_specialist_box.add_child(lab)
 
 
 func _refresh_facilities() -> void:
@@ -323,7 +360,9 @@ func _refresh_craft() -> void:
 	for c in _craft_box.get_children():
 		c.queue_free()
 	for id in FacilityLogic.CRAFT_IDS:
-		var cost := FacilityLogic.craft_cost_for_id(id, MetaProgress.workshop_level)
+		if not ModuleCatalog.is_buildable(id):
+			continue
+		var cost := FacilityLogic.craft_cost_for_id(id, MetaProgress.workshop_level, MetaProgress.specialists)
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 36)
@@ -376,5 +415,16 @@ func _on_start() -> void:
 	RunState.reset()
 	RunBuffs.reset()
 	MetaProgress.apply_to_run()
-	RunState.begin_expedition(randi())
+	RunState.begin_expedition(randi(), false)
+	get_tree().change_scene_to_file("res://scenes/run/run.tscn")
+
+
+func _on_rescue() -> void:
+	if MetaProgress.population() != 0:
+		return
+	MetaProgress.clear_run_grant_flag()
+	RunState.reset()
+	RunBuffs.reset()
+	MetaProgress.apply_to_run()
+	RunState.begin_expedition(9001, true)
 	get_tree().change_scene_to_file("res://scenes/run/run.tscn")

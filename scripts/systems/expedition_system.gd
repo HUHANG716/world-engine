@@ -59,11 +59,15 @@ func _show_routes() -> void:
 	_completing = false
 	RunState.current_encounter.clear()
 	RunState.set_expedition_phase(RunState.ExpeditionPhase.ROUTE)
-	_route_options = ExpeditionLogic.route_options(
-		RunState.segment_index,
-		RunState.room_index,
-		RunState.run_seed
-	)
+	if RunState.rescue_run:
+		_route_options = [ExpeditionLogic.rescue_encounter(RunState.run_seed)]
+	else:
+		_route_options = ExpeditionLogic.route_options(
+			RunState.segment_index,
+			RunState.room_index,
+			RunState.run_seed,
+			false
+		)
 	var actions: Array[Dictionary] = []
 	for encounter in _route_options:
 		var card := ExpeditionLogic.public_card(encounter)
@@ -166,6 +170,14 @@ func _claim_reward() -> void:
 			RunState.add_metal(int(_pending_reward["amount"]))
 		&"scrap_core":
 			RunState.add_uninsured_scrap(int(_pending_reward["amount"]))
+		&"food":
+			RunState.add_uninsured_food(int(_pending_reward["amount"]))
+		&"medicine":
+			RunState.add_uninsured_medicine(int(_pending_reward["amount"]))
+		&"survivors":
+			RunState.add_uninsured_survivors(int(_pending_reward["amount"]))
+	if int(_pending_reward.get("bonus_food", 0)) > 0:
+		RunState.add_uninsured_food(int(_pending_reward["bonus_food"]))
 	_pending_reward.clear()
 	_hide_actions()
 	_advance_after_reward()
@@ -191,11 +203,7 @@ func _reach_checkpoint() -> void:
 	if RunState.expedition_phase != RunState.ExpeditionPhase.REWARD:
 		return
 	var secured := RunState.insure_current_segment()
-	var incoming := {
-		"food": 0,
-		"medicine": 0,
-		"survivors": 0,
-	}
+	var incoming := RunState.insure_home_supplies()
 	var day_result: Dictionary = {}
 	# Production settle takes (secured, incoming); tests may inject a 1-arg spy.
 	var argc := _checkpoint_settler.get_argument_count()
@@ -210,17 +218,19 @@ func _reach_checkpoint() -> void:
 	RunState.home_days_advanced += 1
 	RunState.set_expedition_phase(RunState.ExpeditionPhase.CHECKPOINT)
 	var fc: Dictionary = day_result.get("forecast", {})
-	var hint := "保险💠%d · 第%d天 · 人口%d · 🍞%d · 预测🍞%d · 累计保险💠%d" % [
+	var hint := "保险💠%d · 🍞+%d 💊+%d 人+%d · 第%d天 · 人口%d · 🍞%d · 预测🍞%d" % [
 		secured,
+		int(incoming.get("food", 0)),
+		int(incoming.get("medicine", 0)),
+		int(incoming.get("survivors", 0)),
 		MetaProgress.home_day,
 		MetaProgress.population(),
 		MetaProgress.food,
 		int(fc.get("food", MetaProgress.food)),
-		RunState.insured_scrap_core,
 	]
-	if ExpeditionLogic.is_final_room(RunState.segment_index, RunState.room_index):
+	if RunState.rescue_run or ExpeditionLogic.is_final_room(RunState.segment_index, RunState.room_index):
 		var finish_actions: Array[Dictionary] = [{"id": &"finish", "label": "返回家园"}]
-		_show_actions("远征完成", hint, finish_actions)
+		_show_actions("远征完成" if not RunState.rescue_run else "救援成功", hint, finish_actions)
 	else:
 		var checkpoint_actions: Array[Dictionary] = [
 			{"id": &"retreat", "label": "带保险战利品回家"},
